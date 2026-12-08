@@ -29,3 +29,7 @@ ops/repo.git/
 # Per-machine agent settings
 .claude/settings.local.json
 .claude/worktrees/
+
+# The likes counter's lock, and a write caught mid-move, beside a local likes.json
+backend/likes.json.lock
+backend/.likes-*.tmp

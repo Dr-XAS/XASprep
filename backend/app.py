@@ -3,9 +3,16 @@ from core import MaterialAbs
 import xraylib as xrl
 import json
 import logging
+import math
 import re
+import tempfile
+from contextlib import contextmanager
 
 import os
+try:
+    import fcntl
+except ImportError:  # Windows: a local run has a single writer anyway
+    fcntl = None
 try:
     from flask_cors import CORS
 except ImportError:
@@ -35,15 +42,56 @@ def get_likes_count():
         logging.error(f"Error reading likes: {e}")
     return 0
 
+@contextmanager
+def likes_lock():
+    """Hold the likes file for one read-modify-write. The host runs several
+    gunicorn workers, and two likes read at once would otherwise both write
+    the same count, losing one."""
+    if fcntl is None:
+        yield
+        return
+    with open(LIKES_FILE + '.lock', 'a') as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
+
 def save_likes_count(count):
-    """Save the likes count to file."""
+    """Save the likes count to file. It is written beside the file and moved
+    into place, so a reader never sees it half written: truncating it in place
+    let a read in that moment return 0, which the next like then saved as 1."""
     try:
-        with open(LIKES_FILE, 'w') as f:
-            json.dump({'count': max(0, count)}, f)
+        fd, tmp = tempfile.mkstemp(dir=DATA_DIR, prefix='.likes-', suffix='.tmp')
+        try:
+            with os.fdopen(fd, 'w') as f:
+                json.dump({'count': max(0, count)}, f)
+            os.replace(tmp, LIKES_FILE)
+        except BaseException:
+            os.unlink(tmp)
+            raise
         return True
     except Exception as e:
         logging.error(f"Error saving likes: {e}")
         return False
+
+class BadInput(ValueError):
+    """A request the API answers with 400, saying which value is wrong."""
+
+def json_object():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        raise BadInput("Send a JSON object.")
+    return data
+
+def finite_number(data, key, default, positive=False):
+    try:
+        value = float(data.get(key, default))
+    except (TypeError, ValueError):
+        raise BadInput(f"{key} must be a number.") from None
+    if not math.isfinite(value) or (positive and value <= 0):
+        raise BadInput(f"{key} must be a {'positive ' if positive else ''}finite number.")
+    return value
 
 SHELL_MAP = {
     "K": xrl.K_SHELL,
@@ -72,11 +120,16 @@ def healthz():
 @app.route('/api/calculate', methods=['POST'])
 def calculate():
     try:
-        data = request.json
+        data = json_object()
         compounds = data.get('compounds', [])
         edges = data.get('edges', [])
-        jump_target = float(data.get('jump_target', 1.0))
-        abs_limit = float(data.get('abs_limit', 4.0))
+        if not isinstance(compounds, list) or not isinstance(edges, list) \
+                or not all(isinstance(e, dict) for e in edges):
+            raise BadInput("compounds and edges must be lists, and each edge an object.")
+        # A target of 0 or less, or NaN, made a negative or NaN absorber mass,
+        # and NaN is not valid JSON in the reply.
+        jump_target = finite_number(data, 'jump_target', 1.0, positive=True)
+        abs_limit = finite_number(data, 'abs_limit', 4.0, positive=True)
 
         results = []
         
@@ -123,6 +176,8 @@ def calculate():
 
         return jsonify({"results": results})
 
+    except BadInput as e:
+        return jsonify({"error": str(e)}), 400
     except Exception as e:
         logging.error(f"Global error: {e}")
         return jsonify({"error": str(e)}), 500
@@ -141,10 +196,12 @@ def get_elements():
 @app.route('/api/auto_edges', methods=['POST'])
 def auto_edges():
     try:
-        data = request.json
+        data = json_object()
         compound = data.get('compound', '')
-        min_e = float(data.get('min_energy', 4.0))
-        max_e = float(data.get('max_energy', 30.0))
+        if not isinstance(compound, str):
+            raise BadInput("compound must be text.")
+        min_e = finite_number(data, 'min_energy', 4.0)
+        max_e = finite_number(data, 'max_energy', 30.0)
         
         # Regex to extract all element symbols like Li, Ni, Mn, Co, O
         elements = list(set(re.findall(r'[A-Z][a-z]*', compound)))
@@ -170,6 +227,8 @@ def auto_edges():
         # Sort edges by descending energy or ascending energy
         edges = sorted(edges, key=lambda x: x['energy'])
         return jsonify({"edges": edges})
+    except BadInput as e:
+        return jsonify({"error": str(e)}), 400
     except Exception as e:
         logging.error(f"Error auto_edges: {e}")
         return jsonify({"error": str(e)}), 500
@@ -183,24 +242,28 @@ def get_likes():
 def update_likes():
     """Update the likes count (increment or decrement)."""
     try:
-        data = request.json or {}
+        data = request.get_json(silent=True) or {}
+        if not isinstance(data, dict):
+            return jsonify({"error": "Send a JSON object."}), 400
         action = data.get('action', 'like')  # 'like' or 'unlike'
         
-        current_count = get_likes_count()
-        
-        if action == 'like':
-            new_count = current_count + 1
-        elif action == 'unlike':
-            new_count = max(0, current_count - 1)
-        else:
+        if action not in ('like', 'unlike'):
             return jsonify({"error": "Invalid action"}), 400
-        
-        save_likes_count(new_count)
+
+        with likes_lock():
+            current_count = get_likes_count()
+            if action == 'like':
+                new_count = current_count + 1
+            else:
+                new_count = max(0, current_count - 1)
+            save_likes_count(new_count)
         return jsonify({"count": new_count})
     except Exception as e:
         logging.error(f"Error updating likes: {e}")
         return jsonify({"error": str(e)}), 500
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5002, debug=True)
+    # The development server only: its debugger runs code for whoever can
+    # reach it, so it stays on this machine. The host serves through gunicorn.
+    app.run(host='127.0.0.1', port=5002, debug=True)
 
