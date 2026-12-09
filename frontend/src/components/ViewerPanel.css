@@ -11,19 +11,20 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 12px;
-  min-height: 44px;
-  padding: 4px 12px;
-  border-bottom: 1px solid var(--ath-line);
+  min-height: 36px;
+  padding: 2px 6px 2px 10px;
+  border-bottom: 1px solid var(--tint-line, var(--ath-line));
+  background: var(--tint-bg, var(--ath-surface));
 }
 .viewer-panel[data-collapsed="true"] .viewer-panel-heading { border-bottom: 0; }
-.viewer-panel-heading h3 { flex: 1 1 auto; min-width: 0; font-size: var(--text-section); font-weight: 500; }
+.viewer-panel-heading h3 { flex: 1 1 auto; min-width: 0; font-size: var(--text-body); font-weight: 600; }
 .viewer-panel .viewer-panel-toggle {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   max-width: 100%;
-  min-height: 32px;
-  padding: 4px 0;
+  min-height: 28px;
+  padding: 2px 0;
   border: 0;
   background: transparent;
   color: var(--ath-ink);
@@ -36,9 +37,9 @@
 .viewer-panel .viewer-panel-toggle:focus-visible { outline: 2px solid var(--ath-primary); outline-offset: 2px; border-radius: 4px; }
 .viewer-panel-triangle { flex: none; color: var(--ath-muted); transition: transform 140ms ease; }
 .viewer-panel-toggle[aria-expanded="true"] .viewer-panel-triangle { transform: rotate(90deg); }
-.viewer-panel-icon { flex: 0 0 20px; }
-.viewer-panel-detail { flex: none; color: var(--ath-muted); font-size: var(--text-label); font-variant-numeric: tabular-nums; }
-.viewer-panel-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.viewer-panel-icon { flex: 0 0 16px; color: var(--tint-ink, currentColor); }
+.viewer-panel-detail { flex: none; color: var(--tint-ink, var(--ath-muted)); font-size: var(--text-label); font-variant-numeric: tabular-nums; }
+.viewer-panel-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; min-width: 0; }
 .viewer-panel-body { min-width: 0; }
 
 /* An icon-only action in the heading, such as the image download. */
@@ -46,8 +47,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
   border-radius: 5px;
@@ -56,6 +57,7 @@
   cursor: pointer;
 }
 .viewer-panel .viewer-icon-button:hover:not(:disabled) { background: var(--ath-surface-muted); color: var(--ath-ink); }
+.viewer-panel .viewer-icon-button[aria-pressed="true"] { color: var(--tint-ink, var(--ath-primary)); }
 .viewer-panel .viewer-icon-button:disabled { opacity: 0.45; cursor: default; }
 .viewer-panel .viewer-icon-button:focus-visible { outline: 2px solid var(--ath-primary); outline-offset: 2px; }
 

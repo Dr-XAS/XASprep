@@ -18,8 +18,8 @@ and spectrum viewer. XAScraft is the reference; when the two disagree, match it.
   collapsible heading with icon, title, detail and actions. The summary table and
   each edge viewer use it.
 - `frontend/src/components/AbsorptionViewer.jsx` fills a viewer card with the
-  edge's metrics and formula, the plot, a display-controls bar (legend, height,
-  reset zoom) and a drag-to-resize bar.
+  edge's metrics and formula, the plot and a slim drag-to-resize bar. Legend,
+  reset zoom and PNG download are icon buttons in the card heading.
 - `frontend/src/lib/absorption-viewer.js` clones Plotly payloads at the host
   boundary. Plotly may mutate the clone; the saved calculation remains intact.
 - `frontend/src/design-system/drxas-family.css` holds the family tokens and the
@@ -33,15 +33,21 @@ Colour lives in the `--ath-*` tokens of `drxas-family.css`: light values on
 its own breaks one of the two themes, so use a token. The primary is the family
 violet (hsl 263 70% 50% light, 255 92% 76% dark); the plum-to-coral brand
 gradient appears only in the wordmark accent. The page canvas is the warm cream
-of XAScraft, settings and viewer cards sit on white. Figtree is used for page and
+of XAScraft, settings and viewer cards sit on white. Soft tints (`--tint-*` in
+`App.css`, light and dark) tell the parts apart: the settings sections are violet,
+teal and amber cards, the summary heading is violet, and edge card headings cycle
+through teal, amber, violet, rose and blue. Figtree is used for page and
 plot text, on the family type scale (`--text-caption` 11 px to `--text-display`
 22 px).
 
 The layout follows XAScraft: a 66 px header with the Dr.XAS mark, wordmark,
-credits, source link and theme selector; a project bar with the status line;
-a 320 to 380 px settings column whose Calculate bar stays at its foot; results on the
-canvas; and a 33 px status bar. From 900 px up the page fills the window and the
-two columns scroll separately. Below 900 px they stack. Controls are 30 px, grow
+credits, source link and theme selector; a settings column with the Calculate
+button and its "Find edges automatically" checkbox at the top; a draggable
+splitter (280 to 640 px, at most 55% of the window, 360 px by default, remembered
+as `xasprep-sidebar-width`; arrow keys adjust it, Enter or double-click restores
+it); results on the canvas, with the status line in the results heading and edge
+cards side by side as width allows; and a 33 px status bar. From 900 px up the
+page fills the window and the two columns scroll separately. Below 900 px they stack. Controls are 30 px, grow
 to 44 px on coarse pointers, and keep visible labels, units and focus rings.
 
 Plots use the family Plotly style: white plot area in light, #17171c in dark,
@@ -61,12 +67,16 @@ are preserved. Energy is in eV, absorption is dimensionless, transmission is %,
 and edge-finder limits are in keV.
 
 The default sample calculates on mount. Subsequent input edits require Calculate.
+With "Find edges automatically" on (the default), Calculate first replaces the
+edge list with the first component's edges in the From–To window, then
+calculates; if none are found the list is kept. Editing the edge list by hand
+turns the option off.
 Every displayed result retains its original formula/geometry context; changed
 scientific inputs show a stale-result notice. An in-flight or failed request keeps
 previous results explicitly labelled. Cancelled requests cannot restore cleared
 results or overwrite newer requests. Individual edge errors remain visible.
 
-Theme, legend, height and collapse are view settings and do not call the API.
+Theme, legend, plot height, column width and collapse are view settings and do not call the API.
 Plot zoom and legend trace visibility survive presentation changes through a
 stable calculation/view revision. Reset zoom explicitly restores calculated
 ranges. Collapse keeps the viewer mounted. PNG export captures the current plot.

@@ -65,7 +65,7 @@ function axisForTheme(axis, colors, standoff) {
  * unchanged; only colours, widths and type are set here.
  * Source revision identifies the calculation; view revision only resets zoom.
  */
-export function createAbsorptionPlot(plot, { theme = 'light', height = 380, showLegend = true, sourceRevision, viewRevision = 0 } = {}) {
+export function createAbsorptionPlot(plot, { theme = 'light', height = 260, showLegend = true, sourceRevision, viewRevision = 0 } = {}) {
   if (!plot || !Array.isArray(plot.data) || plot.data.length === 0) return null;
   const { data, layout = {} } = structuredClone(plot);
   const colors = themes[theme] || themes.light;
@@ -78,7 +78,7 @@ export function createAbsorptionPlot(plot, { theme = 'light', height = 380, show
     paper_bgcolor: colors.canvas,
     plot_bgcolor: colors.canvas,
     font: { ...layout.font, ...font },
-    margin: { ...layout.margin, l: 72, r: 72, t: showLegend ? 40 : 20, b: 60 },
+    margin: { ...layout.margin, l: 58, r: 58, t: showLegend ? 30 : 12, b: 44 },
     showlegend: showLegend,
     // Above the plot rather than in a corner: on a dual-axis edge plot both
     // top corners hold data, one trace on each axis.
@@ -98,7 +98,7 @@ export function createAbsorptionPlot(plot, { theme = 'light', height = 380, show
     uirevision: `${sourceRevision ?? 'absorption'}:${viewRevision}`,
   };
   for (const [key, value] of Object.entries(layout)) {
-    if (/^[xy]axis\d*$/.test(key)) resultLayout[key] = axisForTheme(value, colors, key.startsWith('x') ? 16 : 15);
+    if (/^[xy]axis\d*$/.test(key)) resultLayout[key] = axisForTheme(value, colors, 8);
   }
   return {
     data: data.map((trace, index) => {

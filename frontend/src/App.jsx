@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
-import { Plus, Trash2, Calculator, Layers, Activity, FlaskConical, ThumbsUp, Github, Twitter, Mail, SlidersHorizontal, AlertCircle, RotateCcw, ListChecks } from 'lucide-react';
+import { Plus, Trash2, Calculator, Layers, Activity, ThumbsUp, Github, Twitter, Mail, SlidersHorizontal, AlertCircle, RotateCcw, ListChecks } from 'lucide-react';
 import AbsorptionViewer from './components/AbsorptionViewer';
 import ThemeSelector from './components/ThemeSelector';
 import ViewerPanel from './components/ViewerPanel';
@@ -19,6 +19,17 @@ const initialComponents = () => [
   { id: uid(), compound: 'BN', area_density: 10, mass: 50 },
 ];
 const initialEdges = () => ['Mn', 'Co', 'Ni'].map(element => ({ id: uid(), element, type: 'K' }));
+// The settings column's width is the reader's to set, and is remembered.
+const SIDEBAR_KEY = 'xasprep-sidebar-width';
+const SIDEBAR_MIN = 280;
+const SIDEBAR_MAX = 640;
+const SIDEBAR_DEFAULT = 360;
+const clampSidebar = value => Math.max(SIDEBAR_MIN, Math.min(SIDEBAR_MAX, Math.round(value)));
+const readSidebar = () => {
+  try { const saved = Number(localStorage.getItem(SIDEBAR_KEY)); return saved ? clampSidebar(saved) : SIDEBAR_DEFAULT; } catch { return SIDEBAR_DEFAULT; }
+};
+// Edge cards cycle through this many soft tints (tone-0 … tone-4 in App.css).
+const EDGE_TONES = 5;
 const errorMessage = error => error.response?.data?.error || error.message || 'The calculation could not be completed. Please try again.';
 
 function App() {
@@ -35,6 +46,7 @@ function App() {
   const [elementsError, setElementsError] = useState(false);
   const [isAutoFetching, setIsAutoFetching] = useState(false);
   const [edgeNotice, setEdgeNotice] = useState(null);
+  const [autoEdges, setAutoEdges] = useState(true);
   const [isCalculating, setIsCalculating] = useState(false);
   const [calculation, setCalculation] = useState(null);
   const [error, setError] = useState(null);
@@ -43,6 +55,8 @@ function App() {
   const [likeCount, setLikeCount] = useState(null);
   const [likeBusy, setLikeBusy] = useState(false);
   const [likeError, setLikeError] = useState(null);
+  const [sidebarWidth, setSidebarWidthState] = useState(readSidebar);
+  const [splitDrag, setSplitDrag] = useState(null);
   const calculationRequest = useRef(null);
   const edgeRequest = useRef(null);
   const revision = useRef(0);
@@ -61,6 +75,30 @@ function App() {
     query.addEventListener?.('change', follow);
     return () => query.removeEventListener?.('change', follow);
   }, []);
+
+  const setSidebarWidth = value => setSidebarWidthState(clampSidebar(value));
+  useEffect(() => {
+    try { localStorage.setItem(SIDEBAR_KEY, String(sidebarWidth)); } catch { /* Still applies for this visit. */ }
+    // Plotly sizes itself on window resize, so tell the plots the column moved.
+    const frame = requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    return () => cancelAnimationFrame(frame);
+  }, [sidebarWidth]);
+  const beginSplit = event => {
+    if (event.button !== 0 || event.isPrimary === false) return;
+    event.preventDefault();
+    event.currentTarget.focus({ preventScroll: true });
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setSplitDrag({ id: event.pointerId, x: event.clientX, width: sidebarWidth });
+  };
+  const moveSplit = event => { if (splitDrag?.id === event.pointerId) setSidebarWidth(splitDrag.width + event.clientX - splitDrag.x); };
+  const endSplit = () => setSplitDrag(null);
+  const keySplit = event => {
+    const step = event.shiftKey ? 64 : 16;
+    const next = { ArrowLeft: sidebarWidth - step, ArrowRight: sidebarWidth + step, Home: SIDEBAR_MIN, End: SIDEBAR_MAX, Enter: SIDEBAR_DEFAULT }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    setSidebarWidth(next);
+  };
 
   const loadElements = () => {
     setElementsError(false);
@@ -84,6 +122,7 @@ function App() {
   };
   const updateEdge = (id, field, value) => {
     cancelEdgeLookup();
+    setAutoEdges(false);
     setEdges(previous => previous.map(edge => edge.id === id ? { ...edge, [field]: value } : edge));
   };
 
@@ -98,9 +137,10 @@ function App() {
 
   // The button passes a click event; applySuggestion passes the list it just built,
   // since the state update has not landed yet.
-  const handleCalculate = async override => {
+  const handleCalculate = async (override, edgeOverride) => {
     const stack = Array.isArray(override) ? override : components;
-    const request = stack === components ? prepared : prepareCalculation({ components: stack, edges, calcMode, pelletDiameter });
+    const edgeList = Array.isArray(edgeOverride) ? edgeOverride : edges;
+    const request = stack === components && edgeList === edges ? prepared : prepareCalculation({ components: stack, edges: edgeList, calcMode, pelletDiameter });
     const requestKey = JSON.stringify(request.payload || null);
     if (request.error) { setError(request.error); setInvalidField(request.field); return; }
     setInvalidField(null);
@@ -119,7 +159,7 @@ function App() {
       if (!Array.isArray(response.data.results)) throw new Error('The server returned an invalid calculation response.');
       // The stack is kept so a suggestion can be applied to the right rows even after the user edits the list.
       setCalculation({ results: response.data.results, inputKey: requestKey, stack, context, modeLabel, revision: requestRevision });
-      trackEvent('calculate_absorption', { calculation_mode: calcMode, sample_count: stack.length, edge_count: edges.length });
+      trackEvent('calculate_absorption', { calculation_mode: calcMode, sample_count: stack.length, edge_count: edgeList.length });
     } catch (failure) {
       if (!controller.signal.aborted) setError(errorMessage(failure));
     } finally {
@@ -167,13 +207,15 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleAutoEdges = async () => {
+  // Resolves to the new edge list, or null when the lookup found nothing or failed,
+  // in which case the current edges stay as they are.
+  const findEdges = async () => {
     const min = Number(autoEdgeMin), max = Number(autoEdgeMax);
     if (autoEdgeMin === '' || autoEdgeMax === '' || !Number.isFinite(min) || !Number.isFinite(max) || min <= 0 || max <= min) {
       setEdgeNotice('Enter a positive energy range with the maximum above the minimum.');
-      return;
+      return null;
     }
-    if (!components[0]?.compound.trim()) { setEdgeNotice('Enter the first component’s formula to find its edges.'); return; }
+    if (!components[0]?.compound.trim()) { setEdgeNotice('Enter the first component’s formula to find its edges.'); return null; }
     cancelEdgeLookup();
     const controller = new AbortController();
     edgeRequest.current = controller;
@@ -182,18 +224,32 @@ function App() {
       const response = await axios.post('/api/auto_edges', {
         compound: components[0].compound, min_energy: min, max_energy: max,
       }, { signal: controller.signal });
-      if (controller.signal.aborted || edgeRequest.current !== controller) return;
+      if (controller.signal.aborted || edgeRequest.current !== controller) return null;
       if (response.data.edges?.length) {
-        setEdges(response.data.edges.map(edge => ({ id: uid(), type: edge.type, element: edge.element })));
-        setEdgeNotice(`Found ${response.data.edges.length} edges for ${components[0].compound}.`);
-        trackEvent('auto_edges_found', { edge_count: response.data.edges.length, min_energy: min, max_energy: max });
-      } else setEdgeNotice('No edges found in this range for the first component. Existing edges were kept.');
+        const found = response.data.edges.map(edge => ({ id: uid(), type: edge.type, element: edge.element }));
+        setEdges(found);
+        setEdgeNotice(null);
+        trackEvent('auto_edges_found', { edge_count: found.length, min_energy: min, max_energy: max });
+        return found;
+      }
+      setEdgeNotice('No edges found in this range for the first component. Existing edges were kept.');
     } catch (failure) {
       if (!controller.signal.aborted) setEdgeNotice(`Edge lookup failed: ${errorMessage(failure)}`);
     } finally {
       if (edgeRequest.current === controller) setIsAutoFetching(false);
     }
+    return null;
   };
+
+  // With automatic edges on, Calculate first replaces the edge list with the
+  // first component's edges in the From–To window, then calculates those.
+  const runCalculate = async () => {
+    if (!autoEdges) { handleCalculate(); return; }
+    const found = await findEdges();
+    handleCalculate(undefined, found || undefined);
+  };
+  // Editing the edge list by hand is a choice to keep it, so it turns automatic edges off.
+  const editEdges = change => { cancelEdgeLookup(); setAutoEdges(false); setEdges(change); };
 
   const handleClear = () => {
     if (!window.confirm('Clear all sample components, measurement edges, and calculated results?')) return;
@@ -236,71 +292,73 @@ function App() {
           <div className="xas-theme"><span aria-hidden="true">Theme</span><ThemeSelector value={themePreference} onChange={setThemePreference} /></div>
         </div>
       </header>
-      <div className="xas-project-bar">
-        <div className="xas-project-title"><h2>Plan your sample. See the absorption.</h2><p>Compare component contributions and transmission at your measurement edges.</p></div>
-        <p className="xas-project-status" role="status"><i className={statusTone} aria-hidden="true" />{resultStatus}</p>
-      </div>
-      <main className="xas-workspace">
+      <main className="xas-workspace" style={{ '--xas-sidebar': `${sidebarWidth}px` }}>
         <aside className="xas-parameters" aria-label="Sample configuration">
-          <div className="xas-panel-heading"><h2><FlaskConical size={18} aria-hidden="true" />Sample setup</h2><span className="xas-panel-hint">X-ray attenuation calculator</span></div>
+          <div className="xas-apply">
+            <button className="xas-primary calculate-button" onClick={runCalculate} disabled={isCalculating || isAutoFetching} aria-describedby={error ? 'calculation-error' : undefined}><Calculator size={17} aria-hidden="true" />{isAutoFetching ? 'Finding edges…' : isCalculating ? 'Calculating…' : 'Calculate absorption'}</button>
+            <div className="xas-apply-row">
+              <label className="xas-check"><input type="checkbox" checked={autoEdges} onChange={event => { cancelEdgeLookup(); setAutoEdges(event.target.checked); }} />Find edges automatically</label>
+              <button className="xas-reset" onClick={handleClear} title="Clear components, edges and results"><RotateCcw size={13} aria-hidden="true" /> Clear</button>
+            </div>
+            {error && <div id="calculation-error" className="xas-notice error" role="alert"><AlertCircle size={16} aria-hidden="true" /><span>{error}</span></div>}
+          </div>
           <div className="xas-param-fields">
-            <section className="xas-param-section" aria-labelledby="geometry-title">
-              <h3 className="xas-section-heading" id="geometry-title"><SlidersHorizontal size={20} aria-hidden="true" />Sample geometry</h3>
+            <section className="xas-param-section tint-violet" aria-labelledby="geometry-title">
+              <h3 className="xas-section-heading" id="geometry-title"><span className="xas-section-icon"><SlidersHorizontal size={15} aria-hidden="true" /></span>Sample geometry</h3>
               <div className="xas-segmented" role="group" aria-label="Calculation mode">
                 <button aria-pressed={calcMode === 'pellet'} onClick={() => handleModeSwitch('pellet')}>Pellet mass</button>
                 <button aria-pressed={calcMode === 'battery'} onClick={() => handleModeSwitch('battery')}>Mass per area</button>
               </div>
               <div className="diameter-row">
-                <div className="xas-field"><label htmlFor="pellet-diameter">Pellet diameter (mm)</label><input id="pellet-diameter" type="number" min="0" step="any" value={pelletDiameter} onChange={event => { setPelletDiameter(event.target.value); setError(null); }} aria-invalid={!!error && invalidField === 'pellet-diameter'} aria-describedby={error && invalidField === 'pellet-diameter' ? 'diameter-error diameter-help' : 'diameter-help'} />{error && invalidField === 'pellet-diameter' && <span className="validation-error" id="diameter-error">{error}</span>}</div>
+                <div className="xas-field"><label htmlFor="pellet-diameter">Pellet diameter (mm)</label><input id="pellet-diameter" type="number" min="0" step="any" value={pelletDiameter} onChange={event => { setPelletDiameter(event.target.value); setError(null); }} aria-invalid={!!error && invalidField === 'pellet-diameter'} aria-describedby={error && invalidField === 'pellet-diameter' ? 'diameter-error' : undefined} title={calcMode === 'pellet' ? 'Component mass is divided by the circular pellet area.' : 'Used only when converting back to pellet mass.'} />{error && invalidField === 'pellet-diameter' && <span className="validation-error" id="diameter-error">{error}</span>}</div>
                 <div className="diameter-presets" role="group" aria-label="Diameter presets">{[7, 13].map(diameter => <button key={diameter} className="xas-chip" aria-pressed={Number(pelletDiameter) === diameter} onClick={() => setPelletDiameter(diameter)}>{diameter} mm</button>)}</div>
               </div>
-              <p className="field-hint" id="diameter-help">{calcMode === 'pellet' ? 'Component mass is divided by the circular pellet area.' : 'Diameter is used only when converting back to pellet mass.'}</p>
             </section>
-            <section className="xas-param-section" aria-labelledby="sample-title">
-              <h3 className="xas-section-heading" id="sample-title"><Layers size={20} aria-hidden="true" />Sample composition<small>{components.length} {components.length === 1 ? 'component' : 'components'}</small></h3>
+            <section className="xas-param-section tint-teal" aria-labelledby="sample-title">
+              <h3 className="xas-section-heading" id="sample-title"><span className="xas-section-icon"><Layers size={15} aria-hidden="true" /></span>Sample composition<small>{components.length}</small></h3>
               <div className="sample-list">{components.map((component, index) => (
                 <div className="sample-row" key={component.id}>
-                  <div className="sample-row-header"><span className="row-number">Component {String(index + 1).padStart(2, '0')}</span><button className="icon-button danger" aria-label={`Remove component ${index + 1}`} onClick={() => { cancelEdgeLookup(); setComponents(previous => previous.filter(item => item.id !== component.id)); }}><Trash2 size={14} /></button></div>
-                  <div className="sample-fields">
-                    <div className="xas-field"><label htmlFor={`formula-${component.id}`}>Formula</label><input id={`formula-${component.id}`} type="text" spellCheck={false} value={component.compound} onChange={event => updateComponent(component.id, 'compound', event.target.value)} aria-invalid={!!error && invalidField === `formula-${component.id}`} aria-describedby={error && invalidField === `formula-${component.id}` ? `formula-error-${component.id}` : undefined} />{error && invalidField === `formula-${component.id}` && <span className="validation-error" id={`formula-error-${component.id}`}>{error}</span>}</div>
-                    <div className="xas-field"><label htmlFor={`amount-${component.id}`}>{calcMode === 'pellet' ? 'Mass (mg)' : 'Mass/area (mg/cm²)'}</label><input id={`amount-${component.id}`} type="number" min="0" step="any" value={calcMode === 'pellet' ? component.mass : component.area_density} onChange={event => updateComponent(component.id, calcMode === 'pellet' ? 'mass' : 'area_density', event.target.value)} aria-invalid={!!error && invalidField === `amount-${component.id}`} aria-describedby={error && invalidField === `amount-${component.id}` ? `amount-error-${component.id}` : undefined} />{error && invalidField === `amount-${component.id}` && <span className="validation-error" id={`amount-error-${component.id}`}>{error}</span>}</div>
-                  </div>
+                  <span className="row-number" aria-hidden="true">{index + 1}</span>
+                  <div className="xas-field"><label htmlFor={`formula-${component.id}`} className={index ? 'sr-only' : undefined}>Formula</label><input id={`formula-${component.id}`} type="text" spellCheck={false} value={component.compound} onChange={event => updateComponent(component.id, 'compound', event.target.value)} aria-invalid={!!error && invalidField === `formula-${component.id}`} aria-describedby={error && invalidField === `formula-${component.id}` ? `formula-error-${component.id}` : undefined} />{error && invalidField === `formula-${component.id}` && <span className="validation-error" id={`formula-error-${component.id}`}>{error}</span>}</div>
+                  <div className="xas-field"><label htmlFor={`amount-${component.id}`} className={index ? 'sr-only' : undefined}>{calcMode === 'pellet' ? 'Mass (mg)' : 'mg/cm²'}</label><input id={`amount-${component.id}`} type="number" min="0" step="any" value={calcMode === 'pellet' ? component.mass : component.area_density} onChange={event => updateComponent(component.id, calcMode === 'pellet' ? 'mass' : 'area_density', event.target.value)} aria-invalid={!!error && invalidField === `amount-${component.id}`} aria-describedby={error && invalidField === `amount-${component.id}` ? `amount-error-${component.id}` : undefined} />{error && invalidField === `amount-${component.id}` && <span className="validation-error" id={`amount-error-${component.id}`}>{error}</span>}</div>
+                  <button className="icon-button danger" aria-label={`Remove component ${index + 1}`} onClick={() => { cancelEdgeLookup(); setComponents(previous => previous.filter(item => item.id !== component.id)); }}><Trash2 size={14} /></button>
                 </div>
               ))}</div>
               {!components.length && <p className="field-hint">Add a component to begin preparing your sample.</p>}
-              <button className="xas-button" onClick={() => { cancelEdgeLookup(); setComponents(previous => [...previous, { id: uid(), compound: 'Al', mass: 5, area_density: 10 }]); }}><Plus size={15} /> Add component</button>
+              <button className="xas-button xas-add" onClick={() => { cancelEdgeLookup(); setComponents(previous => [...previous, { id: uid(), compound: 'Al', mass: 5, area_density: 10 }]); }}><Plus size={14} /> Add component</button>
             </section>
-            <section className="xas-param-section" aria-labelledby="edges-title">
-              <h3 className="xas-section-heading" id="edges-title"><Activity size={20} aria-hidden="true" />Measurement edges<small>{edges.length} {edges.length === 1 ? 'edge' : 'edges'}</small></h3>
-              <div className="edge-range">
+            <section className="xas-param-section tint-amber" aria-labelledby="edges-title">
+              <h3 className="xas-section-heading" id="edges-title"><span className="xas-section-icon"><Activity size={15} aria-hidden="true" /></span>Measurement edges<small>{edges.length}</small></h3>
+              <div className={autoEdges ? 'edge-range is-auto' : 'edge-range'}>
                 <div className="xas-field"><label htmlFor="edge-min">From (keV)</label><input id="edge-min" type="number" min="0" step="any" value={autoEdgeMin} onChange={event => { cancelEdgeLookup(); setAutoEdgeMin(event.target.value); }} /></div>
                 <div className="xas-field"><label htmlFor="edge-max">To (keV)</label><input id="edge-max" type="number" min="0" step="any" value={autoEdgeMax} onChange={event => { cancelEdgeLookup(); setAutoEdgeMax(event.target.value); }} /></div>
-                <button className="xas-button" onClick={handleAutoEdges} disabled={isAutoFetching || !components.length}>{isAutoFetching ? 'Finding…' : 'Find edges'}</button>
+                {!autoEdges && <button className="xas-button" onClick={findEdges} disabled={isAutoFetching || !components.length} title="Replace the list with the first component’s edges in this range">{isAutoFetching ? 'Finding…' : 'Find'}</button>}
               </div>
-              <p className="field-hint">Find edges replaces this list using the first component.</p>
+              {autoEdges && <p className="field-hint">Edges of the first component in this range are found on Calculate.</p>}
               {edgeNotice && <p className="xas-notice info" role="status">{edgeNotice}</p>}
               {elementsError && <div className="xas-notice warning" role="status">Element list unavailable. <button className="xas-link-button" onClick={loadElements}>Retry</button></div>}
               <div className="edge-list">{edges.map((edge, index) => (
                 <div className="edge-row" key={edge.id}>
-                  <div className="xas-field"><label htmlFor={`element-${edge.id}`}>Element {index + 1}</label><select id={`element-${edge.id}`} value={edge.element} onChange={event => updateEdge(edge.id, 'element', event.target.value)}>{elementsList.length ? elementsList.map(element => <option key={element.symbol} value={element.symbol}>{element.symbol} · Z {element.atomic_number}</option>) : <option value={edge.element}>{edge.element}</option>}</select></div>
-                  <div className="xas-field"><label htmlFor={`shell-${edge.id}`}>Shell</label><select id={`shell-${edge.id}`} value={edge.type} onChange={event => updateEdge(edge.id, 'type', event.target.value)}>{['K', 'L1', 'L2', 'L3'].map(shell => <option key={shell}>{shell}</option>)}</select></div>
-                  <button className="icon-button danger" aria-label={`Remove ${edge.element} ${edge.type} edge ${index + 1}`} onClick={() => { cancelEdgeLookup(); setEdges(previous => previous.filter(item => item.id !== edge.id)); }}><Trash2 size={14} /></button>
+                  <label htmlFor={`element-${edge.id}`} className="sr-only">Element {index + 1}</label><select id={`element-${edge.id}`} value={edge.element} onChange={event => updateEdge(edge.id, 'element', event.target.value)}>{elementsList.length ? elementsList.map(element => <option key={element.symbol} value={element.symbol}>{element.symbol} · Z {element.atomic_number}</option>) : <option value={edge.element}>{edge.element}</option>}</select>
+                  <label htmlFor={`shell-${edge.id}`} className="sr-only">Shell {index + 1}</label><select id={`shell-${edge.id}`} value={edge.type} onChange={event => updateEdge(edge.id, 'type', event.target.value)}>{['K', 'L1', 'L2', 'L3'].map(shell => <option key={shell}>{shell}</option>)}</select>
+                  <button className="icon-button danger" aria-label={`Remove ${edge.element} ${edge.type} edge ${index + 1}`} onClick={() => editEdges(previous => previous.filter(item => item.id !== edge.id))}><Trash2 size={14} /></button>
                 </div>
               ))}</div>
               {!edges.length && <p className="field-hint">Find edges or add an edge manually.</p>}
-              <button className="xas-button" onClick={() => { cancelEdgeLookup(); setEdges(previous => [...previous, { id: uid(), type: 'K', element: 'Co' }]); }}><Plus size={15} /> Add edge</button>
+              <button className="xas-button xas-add" onClick={() => editEdges(previous => [...previous, { id: uid(), type: 'K', element: 'Co' }])}><Plus size={14} /> Add edge</button>
             </section>
           </div>
-          <div className="xas-apply">
-            {error && <div id="calculation-error" className="xas-notice error" role="alert"><AlertCircle size={16} aria-hidden="true" /><span>{error}</span></div>}
-            <button className="xas-primary calculate-button" onClick={handleCalculate} disabled={isCalculating} aria-describedby={error ? 'calculation-error' : undefined}><Calculator size={17} aria-hidden="true" />{isCalculating ? 'Calculating absorption…' : 'Calculate absorption'}</button>
-            <button className="xas-reset" onClick={handleClear}><RotateCcw size={13} aria-hidden="true" /> Clear configuration</button>
-          </div>
         </aside>
+        <div className="xas-splitter" role="separator" tabIndex={0} aria-orientation="vertical" aria-label="Resize the settings column"
+          aria-valuemin={SIDEBAR_MIN} aria-valuemax={SIDEBAR_MAX} aria-valuenow={sidebarWidth} data-resizing={splitDrag ? true : undefined}
+          title="Drag to resize. Left/Right arrows adjust; double-click restores the default."
+          onPointerDown={beginSplit} onPointerMove={moveSplit} onPointerUp={endSplit} onPointerCancel={endSplit} onLostPointerCapture={endSplit}
+          onKeyDown={keySplit} onDoubleClick={() => setSidebarWidth(SIDEBAR_DEFAULT)} />
         <section id="calculation-results" className="xas-center" aria-labelledby="results-title" aria-busy={isCalculating} tabIndex={-1}>
           <div className="xas-results-heading">
             <h2 id="results-title">Absorption &amp; transmission</h2>
-            {calculation && <p className="results-context"><span>{calculation.context}</span><span>{calculation.modeLabel} · xraylib calculation</span></p>}
+            {calculation && <p className="results-context"><span>{calculation.context}</span><span>{calculation.modeLabel}</span></p>}
+            <p className="xas-project-status" role="status"><i className={statusTone} aria-hidden="true" />{resultStatus}</p>
           </div>
           <div className="xas-results-notices" aria-live="polite">
             {isCalculating && <div className="xas-notice info">Calculating the requested edges…{calculation && ' Previous results remain visible below.'}</div>}
@@ -309,7 +367,7 @@ function App() {
           </div>
           {!results.length && !isCalculating && <div className="xas-results-empty"><span className="xas-results-empty-icon" aria-hidden="true"><Activity size={26} /></span><h3>Your sample, at each edge</h3><p>Set the composition and measurement edges, then calculate absorption to see the predicted spectra.</p></div>}
           {results.length > 0 && (
-            <ViewerPanel className="summary-panel" title="Summary" icon={ListChecks} detail="Target edge jump 1.0 · max absorption below 4">
+            <ViewerPanel className="summary-panel" title="Summary" icon={ListChecks} detail="Target jump 1.0 · max abs. < 4">
               <div className="summary-scroll">
                 <table className="summary-table">
                   <thead><tr><th>Edge</th><th>Edge jump</th><th>Max abs.</th><th>Status</th><th>Sample for jump 1.0</th><th><span className="sr-only">Apply</span></th></tr></thead>
@@ -340,7 +398,7 @@ function App() {
               </div>
             </ViewerPanel>
           )}
-          {results.map((result, index) => <AbsorptionViewer key={`${result.element}-${result.edge}-${index}`} result={result} theme={theme} revision={calculation.revision} />)}
+          {results.length > 0 && <div className="xas-results-grid">{results.map((result, index) => <AbsorptionViewer key={`${result.element}-${result.edge}-${index}`} result={result} theme={theme} revision={calculation.revision} tone={index % EDGE_TONES} />)}</div>}
         </section>
       </main>
       <footer className="xas-status">

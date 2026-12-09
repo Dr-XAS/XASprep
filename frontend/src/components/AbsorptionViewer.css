@@ -1,36 +1,35 @@
-/* The edge viewer's body: a context strip, the plot, display controls and the
-   resize bar, in the order and rhythm of the Dr.XAS spectrum viewers. */
+/* The edge viewer's body: a context strip, the plot and a slim resize bar,
+   in the order and rhythm of the Dr.XAS spectrum viewers. */
 .absorption-context {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 20px;
-  min-height: 40px;
-  padding: 6px 12px;
+  gap: 4px 16px;
+  padding: 4px 10px;
   border-bottom: 1px solid var(--ath-line);
-  background: var(--ath-canvas);
+  background: var(--ath-surface);
 }
 .absorption-metrics { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-.absorption-metric { display: flex; align-items: baseline; gap: 8px; }
-.absorption-metric dt { color: var(--ath-muted); font-size: var(--text-body); }
-.absorption-metric dd { display: inline-flex; align-items: center; gap: 4px; color: var(--ath-ink); font-size: var(--text-section); font-weight: 600; font-variant-numeric: tabular-nums; }
+.absorption-metric { display: flex; align-items: baseline; gap: 6px; }
+.absorption-metric dt { color: var(--ath-muted); font-size: var(--text-label); }
+.absorption-metric dd { display: inline-flex; align-items: center; gap: 4px; color: var(--ath-ink); font-size: var(--text-body); font-weight: 600; font-variant-numeric: tabular-nums; }
 .absorption-metric.is-warning dd { color: var(--ath-warning-ink); }
 .absorption-metric dd svg { align-self: center; }
-.absorption-composition { flex: 1 1 180px; min-width: 0; overflow-x: auto; color: var(--ath-ink); font-size: var(--text-label); }
+.absorption-composition { flex: 1 1 180px; min-width: 0; overflow-x: auto; color: var(--ath-ink); font-size: var(--text-caption); }
 .absorption-composition .katex-display { margin: 0; text-align: left; }
 .absorption-composition .katex-display > .katex { text-align: left; }
 .absorption-warning-note {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 12px;
+  padding: 4px 10px;
   border-bottom: 1px solid var(--ath-line);
   border-left: 2px solid var(--ath-warning-line);
   background: var(--ath-warning-bg);
   color: var(--ath-warning-ink);
-  font-size: var(--text-body);
+  font-size: var(--text-label);
 }
-.absorption-plot { width: 100%; min-width: 0; padding: 4px 5px 0; background: var(--ath-surface); }
+.absorption-plot { width: 100%; min-width: 0; padding: 2px 4px 0; background: var(--ath-surface); }
 html[data-theme="dark"] .absorption-plot { background: #17171c; }
 .absorption-plot-placeholder { display: grid; place-items: center; height: 100%; color: var(--ath-muted); font-size: var(--text-body); }
 .absorption-viewer-error {
@@ -43,64 +42,22 @@ html[data-theme="dark"] .absorption-plot { background: #17171c; }
   font-size: var(--text-body);
 }
 
-/* Display controls below a plot: presentation only, never a recalculation. */
-.viewer-display-controls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  padding: 7px 12px;
-  border-top: 1px solid var(--ath-line);
-  background: var(--ath-surface-muted);
-  color: var(--ath-muted);
-  font-size: var(--text-label);
-  line-height: var(--leading-control);
-}
-.viewer-control-group { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; min-width: 0; }
-.viewer-control-end { margin-left: auto; }
-.viewer-display-controls :is(.viewer-toggle, .viewer-field) { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; white-space: nowrap; }
-.viewer-display-controls .viewer-toggle { cursor: pointer; }
-.viewer-display-controls input[type="checkbox"] { width: 13px; height: 13px; margin: 0; accent-color: var(--ath-primary); }
-.viewer-display-controls select,
-.viewer-display-controls button {
-  min-height: 28px;
-  border: 1px solid var(--ath-line);
-  border-radius: 4px;
-  background: var(--ath-surface);
-  color: var(--ath-ink);
-  font-size: var(--text-input);
-}
-.viewer-display-controls select { padding: 3px 6px; }
-.viewer-display-controls button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; color: inherit; cursor: pointer; }
-.viewer-display-controls button:hover:not(:disabled) { background: var(--ath-primary-soft); color: var(--ath-primary); }
-.viewer-display-controls :is(input, select, button):focus-visible { outline: 2px solid var(--ath-primary); outline-offset: 2px; }
-.viewer-control-note { color: var(--ath-muted); }
-
 /* The bar under every resizable plot: drag, or arrow keys once focused. */
 .viewer-plot-resizer {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 24px;
-  border-top: 1px solid var(--ath-line);
-  background: var(--ath-canvas);
-  color: var(--ath-muted);
-  font-size: var(--text-caption);
+  min-height: 10px;
+  background: var(--ath-surface);
   cursor: row-resize;
   touch-action: none;
   user-select: none;
 }
-.viewer-plot-grip { width: 22px; height: 5px; border-block: 1px solid var(--ath-line-strong); }
-.viewer-plot-resizer:hover, .viewer-plot-resizer:focus-visible, .viewer-plot-resizer[data-resizing] { background: var(--ath-primary-soft); color: var(--ath-primary); }
+.viewer-plot-grip { width: 28px; height: 4px; border-radius: 2px; background: var(--ath-line-strong); }
+.viewer-plot-resizer:hover .viewer-plot-grip, .viewer-plot-resizer[data-resizing] .viewer-plot-grip { background: var(--ath-primary); }
+.viewer-plot-resizer:hover, .viewer-plot-resizer:focus-visible, .viewer-plot-resizer[data-resizing] { background: var(--ath-primary-soft); }
 .viewer-plot-resizer:focus-visible { outline: 2px solid var(--ath-primary); outline-offset: -3px; }
 
-@media (max-width: 620px) {
-  .viewer-display-controls { gap: 5px 10px; padding: 6px 10px; }
-  .viewer-control-end { margin-left: 0; }
-  .absorption-context { padding-inline: 10px; }
-}
 @media (pointer: coarse) {
-  .viewer-plot-resizer { min-height: 36px; }
-  .viewer-display-controls :is(.viewer-toggle, .viewer-field, select, button) { min-height: 44px; }
+  .viewer-plot-resizer { min-height: 28px; }
 }
