@@ -32,8 +32,6 @@ const readSidebar = () => {
 const BUILD_LABEL = import.meta.env.VITE_BUILD_LABEL;
 const BUILD_SHA = import.meta.env.VITE_BUILD_SHA;
 const BUILD_DATE = import.meta.env.VITE_BUILD_DATE;
-// Edge cards cycle through the brand gradient's three tints (tone-0 … tone-2 in App.css).
-const EDGE_TONES = 3;
 const errorMessage = error => error.response?.data?.error || error.message || 'The calculation could not be completed. Please try again.';
 
 function App() {
@@ -307,8 +305,8 @@ function App() {
             {error && <div id="calculation-error" className="xas-notice error" role="alert"><AlertCircle size={16} aria-hidden="true" /><span>{error}</span></div>}
           </div>
           <div className="xas-param-fields">
-            <section className="xas-param-section tint-plum" aria-labelledby="geometry-title">
-              <h3 className="xas-section-heading" id="geometry-title"><span className="xas-section-icon"><SlidersHorizontal size={15} aria-hidden="true" /></span>Sample geometry</h3>
+            <section className="xas-param-section" aria-labelledby="geometry-title">
+              <h3 className="xas-section-heading" id="geometry-title"><span className="xas-section-icon"><SlidersHorizontal size={16} aria-hidden="true" /></span>Sample geometry</h3>
               <div className="xas-segmented" role="group" aria-label="Calculation mode">
                 <button aria-pressed={calcMode === 'pellet'} onClick={() => handleModeSwitch('pellet')}>Pellet mass</button>
                 <button aria-pressed={calcMode === 'battery'} onClick={() => handleModeSwitch('battery')}>Mass per area</button>
@@ -318,8 +316,8 @@ function App() {
                 <div className="diameter-presets" role="group" aria-label="Diameter presets">{[7, 13].map(diameter => <button key={diameter} className="xas-chip" aria-pressed={Number(pelletDiameter) === diameter} onClick={() => setPelletDiameter(diameter)}>{diameter} mm</button>)}</div>
               </div>
             </section>
-            <section className="xas-param-section tint-rose" aria-labelledby="sample-title">
-              <h3 className="xas-section-heading" id="sample-title"><span className="xas-section-icon"><Layers size={15} aria-hidden="true" /></span>Sample composition<small>{components.length}</small></h3>
+            <section className="xas-param-section" aria-labelledby="sample-title">
+              <h3 className="xas-section-heading" id="sample-title"><span className="xas-section-icon"><Layers size={16} aria-hidden="true" /></span>Sample composition<small>{components.length}</small></h3>
               <div className="sample-list">{components.map((component, index) => (
                 <div className="sample-row" key={component.id}>
                   <span className="row-number" aria-hidden="true">{index + 1}</span>
@@ -331,8 +329,8 @@ function App() {
               {!components.length && <p className="field-hint">Add a component to begin preparing your sample.</p>}
               <button className="xas-button xas-add" onClick={() => { cancelEdgeLookup(); setComponents(previous => [...previous, { id: uid(), compound: 'Al', mass: 5, area_density: 10 }]); }}><Plus size={14} /> Add component</button>
             </section>
-            <section className="xas-param-section tint-coral" aria-labelledby="edges-title">
-              <h3 className="xas-section-heading" id="edges-title"><span className="xas-section-icon"><Activity size={15} aria-hidden="true" /></span>Measurement edges<small>{edges.length}</small></h3>
+            <section className="xas-param-section" aria-labelledby="edges-title">
+              <h3 className="xas-section-heading" id="edges-title"><span className="xas-section-icon"><Activity size={16} aria-hidden="true" /></span>Measurement edges<small>{edges.length}</small></h3>
               <div className={autoEdges ? 'edge-range is-auto' : 'edge-range'}>
                 <div className="xas-field"><label htmlFor="edge-min">From (keV)</label><input id="edge-min" type="number" min="0" step="any" value={autoEdgeMin} onChange={event => { cancelEdgeLookup(); setAutoEdgeMin(event.target.value); }} /></div>
                 <div className="xas-field"><label htmlFor="edge-max">To (keV)</label><input id="edge-max" type="number" min="0" step="any" value={autoEdgeMax} onChange={event => { cancelEdgeLookup(); setAutoEdgeMax(event.target.value); }} /></div>
@@ -402,7 +400,7 @@ function App() {
               </div>
             </ViewerPanel>
           )}
-          {results.length > 0 && <div className="xas-results-grid">{results.map((result, index) => <AbsorptionViewer key={`${result.element}-${result.edge}-${index}`} result={result} theme={theme} revision={calculation.revision} tone={index % EDGE_TONES} />)}</div>}
+          {results.length > 0 && <div className="xas-results-grid">{results.map((result, index) => <AbsorptionViewer key={`${result.element}-${result.edge}-${index}`} result={result} theme={theme} revision={calculation.revision} />)}</div>}
         </section>
       </main>
       <footer className="xas-status">

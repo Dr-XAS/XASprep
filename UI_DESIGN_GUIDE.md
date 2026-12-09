@@ -32,13 +32,10 @@ Colour lives in the `--ath-*` tokens of `drxas-family.css`: light values on
 `:root`, dark ones on `html[data-theme="dark"]`. A rule that names a colour of
 its own breaks one of the two themes, so use a token. The primary is the family
 violet (hsl 263 70% 50% light, 255 92% 76% dark); the plum-to-coral brand
-gradient appears in the wordmark accent and, in XASprep, in the card tints below. The page canvas is the warm cream
-of XAScraft, settings and viewer cards sit on white. Tints drawn from the three stops of the Dr.XAS brand gradient
-(`--tint-plum|rose|coral-*` in `App.css`, light and dark) tell the parts apart:
-the settings sections are plum, rose and coral cards with a gradient icon, the
-summary is plum, and edge cards cycle rose, coral, plum. Every card is capped
-with a 2 px brand-gradient line, and Calculate wears the gradient's plum-to-rose
-half (dark enough for its text). Other actions and selections stay violet. Figtree is used for page and
+gradient appears in the wordmark accent; XASprep's plot curves also take its colours. The page canvas is the warm cream
+of XAScraft, settings and viewer cards sit on white. Cards follow the original EasyXASCalc: plain white,
+rounded 10 px, a heading with a quiet grey icon over a hairline, and on an edge
+card the two numbers in a small grey box with violet values. No card tints. Figtree is used for page and
 plot text, on the family type scale (`--text-caption` 11 px to `--text-display`
 22 px).
 

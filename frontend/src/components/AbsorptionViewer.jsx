@@ -15,7 +15,7 @@ const MAX_HEIGHT = 800;
 // ViewerDisplayControls and ResizablePlotCard in xraylarch-web
 // 5abaf8c784cd5f056ab783f9556d35a0937b7056. Host-owned controls intentionally
 // expose only the attenuation data provided by XASprep.
-export default function AbsorptionViewer({ result, theme = 'light', revision, tone = 0 }) {
+export default function AbsorptionViewer({ result, theme = 'light', revision }) {
   const id = useId();
   const plotRef = useRef(null);
   const dragRef = useRef(null);
@@ -92,7 +92,7 @@ export default function AbsorptionViewer({ result, theme = 'light', revision, to
   </>;
 
   return (
-    <ViewerPanel className={`absorption-viewer tone-${tone}`} title={title} label={`${title} calculation result`} icon={Activity}
+    <ViewerPanel className="absorption-viewer" title={title} label={`${title} calculation result`} icon={Activity}
       detail={Number.isFinite(result.edge_value) ? `${formatMetric(result.edge_value, 0)} eV` : null} actions={actions}>
       {result.error ? <div className="absorption-viewer-error" role="alert">{result.error}</div> : <>
         <div className="absorption-context">
