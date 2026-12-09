@@ -65,9 +65,9 @@ html[data-theme="dark"] { --xas-card-shadow: none; }
 .xas-section-head { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 2px; border-bottom: 1px solid var(--ath-line); }
 .xas-section-heading { display: flex; flex: 1 1 auto; align-items: center; gap: 9px; color: var(--ath-ink); font-size: var(--text-section); font-weight: 600; }
 /* A touch of the brand: each heading icon sits on a soft violet chip. */
-.xas-section-icon { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--ath-primary-soft); color: var(--ath-primary); }
-.xas-app .xas-section-add { color: var(--ath-primary); }
-.xas-app .xas-section-add:hover:not(:disabled) { background: var(--ath-primary-soft); color: var(--ath-primary); }
+.xas-section-icon { display: grid; flex: none; place-items: center; width: 20px; height: 20px; color: var(--ath-ink); }
+.xas-app .xas-section-add { color: var(--ath-ink); }
+.xas-app .xas-section-add:hover:not(:disabled) { background: var(--ath-surface-muted); color: var(--ath-ink); }
 
 /* Fields and controls */
 .xas-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -184,7 +184,7 @@ html[data-theme="dark"] { --xas-field-bg: hsl(240 4% 14%); }
 .xas-results-notices { display: flex; flex-direction: column; gap: 8px; }
 .xas-results-notices:empty { display: none; }
 .xas-results-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: clamp(225px, 42vh, 400px); padding: 24px 16px; border: 1px dashed var(--ath-primary-line); border-radius: 12px; background: var(--ath-surface); text-align: center; }
-.xas-results-empty-icon { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 4px; border-radius: 14px; background: var(--ath-primary-soft); color: var(--ath-primary); }
+.xas-results-empty-icon { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 4px; color: var(--ath-muted); }
 .xas-results-empty h3 { font-size: clamp(20px, 2vw, 26px); }
 .xas-results-empty p { max-width: 42ch; color: var(--ath-muted); }
 

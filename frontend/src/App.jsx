@@ -365,7 +365,7 @@ function App() {
             {stale && <div className="xas-notice warning"><InfoAlertIcon size={16} aria-hidden="true" /><span>Inputs have changed. These results use the previous configuration. Calculate again to update.</span></div>}
             {error && calculation && <div className="xas-notice error">Calculation needs attention. Previous results are shown below.</div>}
           </div>
-          {!results.length && !isCalculating && <div className="xas-results-empty"><span className="xas-results-empty-icon" aria-hidden="true"><EdgeIcon size={26} /></span><h3>Your sample, at each edge</h3><p>Set the composition and measurement edges, then calculate absorption to see the predicted spectra.</p></div>}
+          {!results.length && !isCalculating && <div className="xas-results-empty"><span className="xas-results-empty-icon" aria-hidden="true"><EdgeIcon size={40} strokeWidth={1} /></span><h3>Your sample, at each edge</h3><p>Set the composition and measurement edges, then calculate absorption to see the predicted spectra.</p></div>}
           {results.length > 0 && <div className="xas-summary-row">
           {results.length > 0 && (
             <ViewerPanel className="summary-panel" title="Summary" icon={SummaryIcon} detail="Target jump 1.0 · max abs. < 4">
