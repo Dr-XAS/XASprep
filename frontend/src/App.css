@@ -57,15 +57,17 @@ html[data-theme="dark"] .xas-logo .xas-logo-dark { display: block; }
 .xas-parameters { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .xas-splitter { display: none; }
 .xas-param-fields { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; padding: 4px 14px 14px; overflow: auto; }
-/* Plain white cards on the cream canvas, as in the original EasyXASCalc: a
-   heading with a quiet icon, a hairline under it, then the fields. */
-/* Borderless cards: whitespace and a soft shadow do the separating. */
+/* Cards as in the original EasyXASCalc: white on the cream canvas, no
+   outline, a soft shadow, and a heading with its icon and + over a hairline. */
 :root { --xas-card-shadow: 0 2px 6px rgb(24 24 27 / 4%), 0 8px 24px rgb(24 24 27 / 6%); }
 html[data-theme="dark"] { --xas-card-shadow: none; }
-.xas-param-section { display: flex; flex-direction: column; gap: 10px; padding: 6px 16px 16px; border-radius: 12px; background: var(--ath-surface); box-shadow: var(--xas-card-shadow); }
-.xas-section-heading { display: flex; align-items: center; gap: 8px; min-height: 38px; color: var(--ath-ink); font-size: var(--text-section); font-weight: 600; }
-.xas-section-icon { display: grid; flex: none; place-items: center; color: var(--ath-muted); }
-.xas-section-heading small { margin-left: auto; color: var(--ath-muted); font-size: var(--text-caption); font-weight: 400; }
+.xas-param-section { display: flex; flex-direction: column; gap: 10px; padding: 4px 16px 16px; border-radius: 12px; background: var(--ath-surface); box-shadow: var(--xas-card-shadow); }
+.xas-section-head { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 2px; border-bottom: 1px solid var(--ath-line); }
+.xas-section-heading { display: flex; flex: 1 1 auto; align-items: center; gap: 9px; color: var(--ath-ink); font-size: var(--text-section); font-weight: 600; }
+/* A touch of the brand: each heading icon sits on a soft violet chip. */
+.xas-section-icon { display: grid; flex: none; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--ath-primary-soft); color: var(--ath-primary); }
+.xas-app .xas-section-add { color: var(--ath-primary); }
+.xas-app .xas-section-add:hover:not(:disabled) { background: var(--ath-primary-soft); color: var(--ath-primary); }
 
 /* Fields and controls */
 .xas-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -75,14 +77,20 @@ html[data-theme="dark"] { --xas-card-shadow: none; }
   min-width: 0;
   min-height: var(--ath-control-height);
   padding: 5px 8px;
-  border: 1px solid var(--ath-line-strong);
-  border-radius: 4px;
-  background: var(--ath-surface);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--xas-field-bg);
   color: var(--ath-ink);
   font-size: var(--text-input);
   line-height: var(--leading-control);
 }
 .xas-app input[type="number"] { font-variant-numeric: tabular-nums; }
+/* Fields are soft filled wells rather than outlined boxes; the outline only
+   appears on hover and focus. */
+:root { --xas-field-bg: hsl(240 6% 96%); }
+html[data-theme="dark"] { --xas-field-bg: hsl(240 4% 14%); }
+.xas-app :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select):hover { border-color: var(--ath-line-strong); }
+.xas-app :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select):focus { border-color: var(--ath-primary-line); background: var(--ath-surface); outline: none; box-shadow: 0 0 0 3px var(--ath-primary-soft); }
 .xas-app input::placeholder { color: var(--ath-muted); }
 .xas-app :where(input, select)[aria-invalid="true"] { border-color: var(--ath-error-line); background: var(--ath-error-bg); }
 .xas-app input[type="checkbox"] { accent-color: var(--ath-primary); }
@@ -106,7 +114,6 @@ html[data-theme="dark"] { --xas-card-shadow: none; }
   line-height: var(--leading-control);
   white-space: nowrap;
 }
-.xas-param-section > .xas-add { align-self: flex-start; min-height: 26px; padding: 2px 4px; border: 0; background: transparent; color: var(--ath-primary); font-size: var(--text-label); }
 .xas-app .xas-button:hover:not(:disabled) { background: var(--ath-surface-muted); }
 .xas-app :is(.xas-button, .xas-primary):disabled { opacity: 0.45; }
 .xas-app .xas-primary {
@@ -195,6 +202,11 @@ html[data-theme="dark"] { --xas-card-shadow: none; }
 .summary-badge.ok { border-color: var(--ath-success-line); background: var(--ath-success-bg); color: var(--ath-success-ink); }
 .summary-badge.warn { border-color: var(--ath-warning-line); background: var(--ath-warning-bg); color: var(--ath-warning-ink); }
 .xas-app .summary-apply { min-height: 24px; padding: 1px 10px; font-size: var(--text-label); }
+/* The one loading that serves every edge at once, set apart from the per-edge rows. */
+.summary-shared td { padding-top: 10px; padding-bottom: 10px; background: var(--ath-primary-soft); }
+.summary-shared-edges { display: inline-flex; flex-wrap: wrap; gap: 2px 12px; margin-right: 10px; }
+.summary-shared-edges .is-warning { color: var(--ath-warning-ink); }
+.xas-app .summary-apply.xas-primary { border-radius: 5px; }
 
 /* Status bar */
 .xas-status { display: flex; flex: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; min-height: 33px; padding: 4px 18px; background: var(--ath-canvas); color: var(--ath-muted); font-size: var(--text-caption); }

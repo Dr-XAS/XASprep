@@ -33,10 +33,11 @@ Colour lives in the `--ath-*` tokens of `drxas-family.css`: light values on
 its own breaks one of the two themes, so use a token. The primary is the family
 violet (hsl 263 70% 50% light, 255 92% 76% dark); the plum-to-coral brand
 gradient appears in the wordmark accent; XASprep's plot curves also take its colours. The page canvas is the warm cream
-of XAScraft, settings and viewer cards sit on white. Cards follow the original EasyXASCalc: plain white,
-rounded 12 px, borderless with a soft shadow, a heading with a quiet grey icon and
-no divider, and on an edge card the two numbers in a small grey box with violet
-values. Whitespace separates things, not lines; no card tints. Figtree is used for page and
+of XAScraft, settings and viewer cards sit on white. Cards follow the original EasyXASCalc: white, rounded
+12 px, no outline, a soft shadow, and a heading (its icon on a soft violet chip,
+and + to add a row where there are rows) over a hairline. Fields are soft filled
+wells whose outline shows only on hover and focus. On an edge card the two
+numbers sit in a small grey box with violet values. No card tints. Figtree is used for page and
 plot text, on the family type scale (`--text-caption` 11 px to `--text-display`
 22 px).
 
@@ -80,6 +81,12 @@ Theme, legend, plot height, column width and collapse are view settings and do n
 Plot zoom and legend trace visibility survive presentation changes through a
 stable calculation/view revision. Reset zoom explicitly restores calculated
 ranges. Collapse keeps the viewer mounted. PNG export captures the current plot.
+
+The Summary offers each edge's own recipe and, with two or more edges, one
+loading for all of them (`shared_suggest` in `backend/core.py`): every compound
+holding any edge element is scaled by one factor, the rest stay as entered, and
+the factor brings the worst edge jump closest to the target (on a log scale)
+without any edge passing the absorption limit. Its Apply works like the others.
 
 Existing warning thresholds remain: edge jump below 0.3 or above 3.5, or maximum
 absorption above 4. Missing metrics display “Not provided”. These UI thresholds

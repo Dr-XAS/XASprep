@@ -160,7 +160,7 @@ function App() {
       if (response.data.error) throw new Error(response.data.error);
       if (!Array.isArray(response.data.results)) throw new Error('The server returned an invalid calculation response.');
       // The stack is kept so a suggestion can be applied to the right rows even after the user edits the list.
-      setCalculation({ results: response.data.results, inputKey: requestKey, stack, context, modeLabel, revision: requestRevision });
+      setCalculation({ results: response.data.results, shared: response.data.shared_suggestion || null, inputKey: requestKey, stack, context, modeLabel, revision: requestRevision });
       trackEvent('calculate_absorption', { calculation_mode: calcMode, sample_count: stack.length, edge_count: edgeList.length });
     } catch (failure) {
       if (!controller.signal.aborted) setError(errorMessage(failure));
@@ -306,7 +306,7 @@ function App() {
           </div>
           <div className="xas-param-fields">
             <section className="xas-param-section" aria-labelledby="geometry-title">
-              <h3 className="xas-section-heading" id="geometry-title"><span className="xas-section-icon"><SlidersHorizontal size={16} aria-hidden="true" /></span>Sample geometry</h3>
+              <div className="xas-section-head"><h3 className="xas-section-heading" id="geometry-title"><span className="xas-section-icon"><SlidersHorizontal size={16} aria-hidden="true" /></span>Sample geometry</h3></div>
               <div className="xas-segmented" role="group" aria-label="Calculation mode">
                 <button aria-pressed={calcMode === 'pellet'} onClick={() => handleModeSwitch('pellet')}>Pellet mass</button>
                 <button aria-pressed={calcMode === 'battery'} onClick={() => handleModeSwitch('battery')}>Mass per area</button>
@@ -317,7 +317,7 @@ function App() {
               </div>
             </section>
             <section className="xas-param-section" aria-labelledby="sample-title">
-              <h3 className="xas-section-heading" id="sample-title"><span className="xas-section-icon"><Layers size={16} aria-hidden="true" /></span>Sample composition<small>{components.length}</small></h3>
+              <div className="xas-section-head"><h3 className="xas-section-heading" id="sample-title"><span className="xas-section-icon"><Layers size={16} aria-hidden="true" /></span>Sample composition</h3><button className="icon-button xas-section-add" aria-label="Add component" title="Add component" onClick={() => { cancelEdgeLookup(); setComponents(previous => [...previous, { id: uid(), compound: 'Al', mass: 5, area_density: 10 }]); }}><Plus size={17} /></button></div>
               <div className="sample-list">{components.map((component, index) => (
                 <div className="sample-row" key={component.id}>
                   <span className="row-number" aria-hidden="true">{index + 1}</span>
@@ -326,11 +326,10 @@ function App() {
                   <button className="icon-button danger" aria-label={`Remove component ${index + 1}`} onClick={() => { cancelEdgeLookup(); setComponents(previous => previous.filter(item => item.id !== component.id)); }}><Trash2 size={14} /></button>
                 </div>
               ))}</div>
-              {!components.length && <p className="field-hint">Add a component to begin preparing your sample.</p>}
-              <button className="xas-button xas-add" onClick={() => { cancelEdgeLookup(); setComponents(previous => [...previous, { id: uid(), compound: 'Al', mass: 5, area_density: 10 }]); }}><Plus size={14} /> Add component</button>
+              {!components.length && <p className="field-hint">Press + to add a component.</p>}
             </section>
             <section className="xas-param-section" aria-labelledby="edges-title">
-              <h3 className="xas-section-heading" id="edges-title"><span className="xas-section-icon"><Activity size={16} aria-hidden="true" /></span>Measurement edges<small>{edges.length}</small></h3>
+              <div className="xas-section-head"><h3 className="xas-section-heading" id="edges-title"><span className="xas-section-icon"><Activity size={16} aria-hidden="true" /></span>Measurement edges</h3><button className="icon-button xas-section-add" aria-label="Add edge" title="Add edge" onClick={() => editEdges(previous => [...previous, { id: uid(), type: 'K', element: 'Co' }])}><Plus size={17} /></button></div>
               <div className={autoEdges ? 'edge-range is-auto' : 'edge-range'}>
                 <div className="xas-field"><label htmlFor="edge-min">From (keV)</label><input id="edge-min" type="number" min="0" step="any" value={autoEdgeMin} onChange={event => { cancelEdgeLookup(); setAutoEdgeMin(event.target.value); }} /></div>
                 <div className="xas-field"><label htmlFor="edge-max">To (keV)</label><input id="edge-max" type="number" min="0" step="any" value={autoEdgeMax} onChange={event => { cancelEdgeLookup(); setAutoEdgeMax(event.target.value); }} /></div>
@@ -346,8 +345,7 @@ function App() {
                   <button className="icon-button danger" aria-label={`Remove ${edge.element} ${edge.type} edge ${index + 1}`} onClick={() => editEdges(previous => previous.filter(item => item.id !== edge.id))}><Trash2 size={14} /></button>
                 </div>
               ))}</div>
-              {!edges.length && <p className="field-hint">Find edges or add an edge manually.</p>}
-              <button className="xas-button xas-add" onClick={() => editEdges(previous => [...previous, { id: uid(), type: 'K', element: 'Co' }])}><Plus size={14} /> Add edge</button>
+              {!edges.length && <p className="field-hint">Find edges, or press + to add one.</p>}
             </section>
           </div>
         </aside>
@@ -396,6 +394,22 @@ function App() {
                       );
                     })}
                   </tbody>
+                  {calculation.shared && suggestedAbsorbers(calculation.shared).length > 0 && (
+                    <tfoot>
+                      <tr className="summary-shared">
+                        <td className="summary-edge">All edges <span className="summary-muted">one loading</span></td>
+                        <td colSpan={3}>
+                          <span className="summary-shared-edges">{calculation.shared.edges.map(edge => {
+                            const off = edge.edge_jump < 0.3 || edge.edge_jump > 3.5;
+                            return <span key={`${edge.element}-${edge.edge}`} className={off ? 'is-warning' : undefined}>{edge.element} {edge.edge} <strong>{edge.edge_jump.toFixed(2)}</strong></span>;
+                          })}</span>
+                          <span className="summary-muted">jump each · max abs. {Math.max(...calculation.shared.edges.map(edge => edge.abs_max)).toFixed(2)}</span>
+                        </td>
+                        <td>{suggestedAbsorbers(calculation.shared).map(c => <div key={c.compound}><strong>{toInputUnit(c.suggested_area_density).toFixed(1)}</strong> {inputUnitLabel} {c.compound}</div>)}</td>
+                        <td><button className="xas-primary summary-apply" onClick={() => applySuggestion(calculation.shared)} disabled={isCalculating} aria-label="Apply one loading for all edges">Apply</button></td>
+                      </tr>
+                    </tfoot>
+                  )}
                 </table>
               </div>
             </ViewerPanel>
