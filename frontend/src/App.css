@@ -57,32 +57,41 @@ html[data-theme="dark"] .xas-logo .xas-logo-dark { display: block; }
 .xas-parameters { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--ath-surface); }
 .xas-splitter { display: none; }
 .xas-param-fields { display: flex; flex: 1 1 auto; flex-direction: column; gap: 8px; min-height: 0; padding: 10px; overflow: auto; }
-.xas-param-section { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px 10px; border: 1px solid var(--tint-line); border-radius: 8px; background: var(--tint-bg); }
+.xas-param-section { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 8px 10px 10px; overflow: hidden; border: 1px solid var(--tint-line); border-radius: 8px; background: linear-gradient(160deg, var(--tint-bg), var(--ath-surface) 75%); }
+/* Each card is capped with the Dr.XAS plum-to-coral gradient. */
+.xas-param-section::before, .viewer-panel::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--ath-brand-gradient); opacity: 0.85; }
 .xas-section-heading { display: flex; align-items: center; gap: 8px; min-height: 28px; color: var(--ath-ink); font-size: var(--text-body); font-weight: 600; }
-.xas-section-icon { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--tint-chip); color: var(--tint-ink); }
+.xas-section-icon { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--tint-fill); color: var(--xas-on-brand); }
 .xas-section-heading small { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--tint-chip); color: var(--tint-ink); font-size: var(--text-caption); font-weight: 600; text-align: center; }
 
-/* Soft tints that tell the parts of the page apart. Each names a background,
-   a line, a chip and an ink; a block picks one with a tint-* class. */
+/* Tints drawn from the three stops of the Dr.XAS brand gradient (plum, rose,
+   coral) tell the parts of the page apart. Each names a background, a line, a
+   chip, an ink and a fill; a block picks one with a tint-* class. */
 :root {
-  --tint-violet-bg: hsl(263 70% 98%); --tint-violet-line: hsl(263 60% 91%); --tint-violet-chip: hsl(263 70% 93%); --tint-violet-ink: hsl(263 55% 45%);
-  --tint-teal-bg: hsl(174 45% 97%); --tint-teal-line: hsl(174 35% 86%); --tint-teal-chip: hsl(174 45% 89%); --tint-teal-ink: hsl(174 70% 24%);
-  --tint-amber-bg: hsl(38 85% 97%); --tint-amber-line: hsl(38 60% 86%); --tint-amber-chip: hsl(38 85% 89%); --tint-amber-ink: hsl(28 70% 33%);
-  --tint-rose-bg: hsl(350 70% 98%); --tint-rose-line: hsl(350 55% 90%); --tint-rose-chip: hsl(350 70% 93%); --tint-rose-ink: hsl(350 55% 40%);
-  --tint-blue-bg: hsl(210 70% 98%); --tint-blue-line: hsl(210 50% 89%); --tint-blue-chip: hsl(210 70% 92%); --tint-blue-ink: hsl(210 60% 36%);
+  --tint-plum-bg: hsl(285 60% 97.5%); --tint-plum-line: hsl(285 40% 89%); --tint-plum-chip: hsl(285 55% 93%); --tint-plum-ink: hsl(282 65% 32%);
+  --tint-plum-fill: linear-gradient(135deg, #581477, #7f1f80);
+  --tint-rose-bg: hsl(320 70% 97.5%); --tint-rose-line: hsl(320 45% 89%); --tint-rose-chip: hsl(320 65% 93%); --tint-rose-ink: hsl(320 62% 36%);
+  --tint-rose-fill: linear-gradient(135deg, #8a2482, #ab2c83);
+  --tint-coral-bg: hsl(4 90% 97.5%); --tint-coral-line: hsl(4 70% 89%); --tint-coral-chip: hsl(4 85% 93%); --tint-coral-ink: hsl(354 60% 40%);
+  --tint-coral-fill: linear-gradient(135deg, #c8407a, #e8565f);
+  --xas-on-brand: #fff;
+  --xas-cta: linear-gradient(100deg, #581477, #ab2c83);
+  --xas-cta-hover: linear-gradient(100deg, #4a106a, #951f73);
 }
 html[data-theme="dark"] {
-  --tint-violet-bg: hsl(263 22% 12%); --tint-violet-line: hsl(263 22% 22%); --tint-violet-chip: hsl(263 28% 22%); --tint-violet-ink: hsl(263 85% 80%);
-  --tint-teal-bg: hsl(174 22% 10%); --tint-teal-line: hsl(174 22% 20%); --tint-teal-chip: hsl(174 28% 19%); --tint-teal-ink: hsl(174 55% 70%);
-  --tint-amber-bg: hsl(36 22% 10%); --tint-amber-line: hsl(36 22% 21%); --tint-amber-chip: hsl(36 30% 20%); --tint-amber-ink: hsl(38 80% 72%);
-  --tint-rose-bg: hsl(350 20% 11%); --tint-rose-line: hsl(350 20% 22%); --tint-rose-chip: hsl(350 28% 21%); --tint-rose-ink: hsl(350 80% 80%);
-  --tint-blue-bg: hsl(210 22% 11%); --tint-blue-line: hsl(210 22% 22%); --tint-blue-chip: hsl(210 30% 21%); --tint-blue-ink: hsl(210 80% 78%);
+  --tint-plum-bg: hsl(285 25% 11%); --tint-plum-line: hsl(285 22% 22%); --tint-plum-chip: hsl(285 30% 20%); --tint-plum-ink: hsl(285 75% 82%);
+  --tint-plum-fill: linear-gradient(135deg, #b77ae0, #c084e8);
+  --tint-rose-bg: hsl(320 25% 11%); --tint-rose-line: hsl(320 22% 22%); --tint-rose-chip: hsl(320 30% 20%); --tint-rose-ink: hsl(325 75% 80%);
+  --tint-rose-fill: linear-gradient(135deg, #d070b8, #e26ca7);
+  --tint-coral-bg: hsl(4 25% 11%); --tint-coral-line: hsl(4 22% 22%); --tint-coral-chip: hsl(4 30% 20%); --tint-coral-ink: hsl(5 90% 80%);
+  --tint-coral-fill: linear-gradient(135deg, #f07a9a, #ff8b80);
+  --xas-on-brand: hsl(240 10% 8%);
+  --xas-cta: linear-gradient(100deg, #c084e8, #e26ca7);
+  --xas-cta-hover: linear-gradient(100deg, #cd99ee, #ea85b6);
 }
-.tint-violet, .summary-panel, .absorption-viewer.tone-2 { --tint-bg: var(--tint-violet-bg); --tint-line: var(--tint-violet-line); --tint-chip: var(--tint-violet-chip); --tint-ink: var(--tint-violet-ink); }
-.tint-teal, .absorption-viewer.tone-0 { --tint-bg: var(--tint-teal-bg); --tint-line: var(--tint-teal-line); --tint-chip: var(--tint-teal-chip); --tint-ink: var(--tint-teal-ink); }
-.tint-amber, .absorption-viewer.tone-1 { --tint-bg: var(--tint-amber-bg); --tint-line: var(--tint-amber-line); --tint-chip: var(--tint-amber-chip); --tint-ink: var(--tint-amber-ink); }
-.absorption-viewer.tone-3 { --tint-bg: var(--tint-rose-bg); --tint-line: var(--tint-rose-line); --tint-chip: var(--tint-rose-chip); --tint-ink: var(--tint-rose-ink); }
-.absorption-viewer.tone-4 { --tint-bg: var(--tint-blue-bg); --tint-line: var(--tint-blue-line); --tint-chip: var(--tint-blue-chip); --tint-ink: var(--tint-blue-ink); }
+.tint-plum, .summary-panel, .absorption-viewer.tone-2 { --tint-bg: var(--tint-plum-bg); --tint-line: var(--tint-plum-line); --tint-chip: var(--tint-plum-chip); --tint-ink: var(--tint-plum-ink); --tint-fill: var(--tint-plum-fill); }
+.tint-rose, .absorption-viewer.tone-0 { --tint-bg: var(--tint-rose-bg); --tint-line: var(--tint-rose-line); --tint-chip: var(--tint-rose-chip); --tint-ink: var(--tint-rose-ink); --tint-fill: var(--tint-rose-fill); }
+.tint-coral, .absorption-viewer.tone-1 { --tint-bg: var(--tint-coral-bg); --tint-line: var(--tint-coral-line); --tint-chip: var(--tint-coral-chip); --tint-ink: var(--tint-coral-ink); --tint-fill: var(--tint-coral-fill); }
 
 /* Fields and controls */
 .xas-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -164,6 +173,10 @@ html[data-theme="dark"] {
 /* The Calculate bar at the top of the settings column. */
 .xas-apply { display: flex; flex: none; flex-direction: column; gap: 8px; padding: 12px 10px 10px; border-bottom: 1px solid var(--ath-line); background: var(--ath-surface); }
 .xas-app .calculate-button { width: 100%; min-height: 38px; padding: 8px 12px; font-size: var(--text-section); }
+/* The one call to action wears the brand gradient's plum-to-rose half, dark
+   enough for white text (light) or near-black text (dark). */
+.xas-app .xas-primary.calculate-button { border: 0; background: var(--xas-cta); color: var(--xas-on-brand); box-shadow: 0 1px 2px rgb(88 20 119 / 25%); }
+.xas-app .xas-primary.calculate-button:hover:not(:disabled) { background: var(--xas-cta-hover); }
 .xas-apply-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
 .xas-check { display: inline-flex; align-items: center; gap: 7px; color: var(--ath-ink); font-size: var(--text-label); cursor: pointer; }
 .xas-check input { width: 14px; height: 14px; margin: 0; }
