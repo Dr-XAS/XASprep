@@ -23,7 +23,7 @@ export default function ViewerPanel({ title, icon: Icon, detail, actions, childr
           <button type="button" className="viewer-panel-toggle" aria-expanded={!collapsed} aria-controls={id}
             aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${title}`} onClick={toggle}>
             <svg className="viewer-panel-triangle" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M4 2.5v7L9 6z" fill="currentColor" /></svg>
-            {Icon && <Icon className="viewer-panel-icon" size={16} strokeWidth={2} aria-hidden="true" />}
+            {Icon && <Icon className="viewer-panel-icon" size={17} aria-hidden="true" />}
             <span>{title}</span>
           </button>
         </h3>

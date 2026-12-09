@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
-import { Plus, Trash2, Calculator, Layers, Activity, ThumbsUp, Github, Twitter, Mail, SlidersHorizontal, AlertCircle, RotateCcw, ListChecks, Scale } from 'lucide-react';
+import { PlusIcon, TrashIcon, BeamIcon, MoleculeIcon, EdgeIcon, HeartIcon, GithubIcon, XLogoIcon, MailIcon, PelletIcon, InfoAlertIcon, ResetIcon, SummaryIcon, BalanceIcon } from './components/icons';
 import AbsorptionViewer from './components/AbsorptionViewer';
 import ThemeSelector from './components/ThemeSelector';
 import ViewerPanel from './components/ViewerPanel';
@@ -290,23 +290,23 @@ function App() {
           </div>
         </div>
         <div className="xas-header-end">
-          <a className="xas-header-link" href="https://github.com/Dr-XAS/XASprep" target="_blank" rel="noreferrer"><Github size={15} aria-hidden="true" /><span className="xas-header-link-label">Source</span></a>
+          <a className="xas-header-link" href="https://github.com/Dr-XAS/XASprep" target="_blank" rel="noreferrer"><GithubIcon size={15} aria-hidden="true" /><span className="xas-header-link-label">Source</span></a>
           <div className="xas-theme"><span aria-hidden="true">Theme</span><ThemeSelector value={themePreference} onChange={setThemePreference} /></div>
         </div>
       </header>
       <main className="xas-workspace" style={{ '--xas-sidebar': `${sidebarWidth}px` }}>
         <aside className="xas-parameters" aria-label="Sample configuration">
           <div className="xas-apply">
-            <button className="xas-primary calculate-button" onClick={runCalculate} disabled={isCalculating || isAutoFetching} aria-describedby={error ? 'calculation-error' : undefined}><Calculator size={17} aria-hidden="true" />{isAutoFetching ? 'Finding edges…' : isCalculating ? 'Calculating…' : 'Calculate absorption'}</button>
+            <button className="xas-primary calculate-button" onClick={runCalculate} disabled={isCalculating || isAutoFetching} aria-describedby={error ? 'calculation-error' : undefined}><BeamIcon size={19} aria-hidden="true" />{isAutoFetching ? 'Finding edges…' : isCalculating ? 'Calculating…' : 'Calculate absorption'}</button>
             <div className="xas-apply-row">
               <label className="xas-check"><input type="checkbox" checked={autoEdges} onChange={event => { cancelEdgeLookup(); setAutoEdges(event.target.checked); }} />Find edges automatically</label>
-              <button className="xas-reset" onClick={handleClear} title="Clear components, edges and results"><RotateCcw size={13} aria-hidden="true" /> Clear</button>
+              <button className="xas-reset" onClick={handleClear} title="Clear components, edges and results"><ResetIcon size={13} aria-hidden="true" /> Clear</button>
             </div>
-            {error && <div id="calculation-error" className="xas-notice error" role="alert"><AlertCircle size={16} aria-hidden="true" /><span>{error}</span></div>}
+            {error && <div id="calculation-error" className="xas-notice error" role="alert"><InfoAlertIcon size={16} aria-hidden="true" /><span>{error}</span></div>}
           </div>
           <div className="xas-param-fields">
             <section className="xas-param-section" aria-labelledby="geometry-title">
-              <div className="xas-section-head"><h3 className="xas-section-heading" id="geometry-title"><span className="xas-section-icon"><SlidersHorizontal size={16} aria-hidden="true" /></span>Sample geometry</h3></div>
+              <div className="xas-section-head"><h3 className="xas-section-heading" id="geometry-title"><span className="xas-section-icon"><PelletIcon size={18} aria-hidden="true" /></span>Sample geometry</h3></div>
               <div className="xas-segmented" role="group" aria-label="Calculation mode">
                 <button aria-pressed={calcMode === 'pellet'} onClick={() => handleModeSwitch('pellet')}>Pellet mass</button>
                 <button aria-pressed={calcMode === 'battery'} onClick={() => handleModeSwitch('battery')}>Mass per area</button>
@@ -317,19 +317,19 @@ function App() {
               </div>
             </section>
             <section className="xas-param-section" aria-labelledby="sample-title">
-              <div className="xas-section-head"><h3 className="xas-section-heading" id="sample-title"><span className="xas-section-icon"><Layers size={16} aria-hidden="true" /></span>Sample composition</h3><button className="icon-button xas-section-add" aria-label="Add component" title="Add component" onClick={() => { cancelEdgeLookup(); setComponents(previous => [...previous, { id: uid(), compound: 'Al', mass: 5, area_density: 10 }]); }}><Plus size={17} /></button></div>
+              <div className="xas-section-head"><h3 className="xas-section-heading" id="sample-title"><span className="xas-section-icon"><MoleculeIcon size={18} aria-hidden="true" /></span>Sample composition</h3><button className="icon-button xas-section-add" aria-label="Add component" title="Add component" onClick={() => { cancelEdgeLookup(); setComponents(previous => [...previous, { id: uid(), compound: 'Al', mass: 5, area_density: 10 }]); }}><PlusIcon size={17} /></button></div>
               <div className="sample-list">{components.map((component, index) => (
                 <div className="sample-row" key={component.id}>
                   <span className="row-number" aria-hidden="true">{index + 1}</span>
                   <div className="xas-field"><label htmlFor={`formula-${component.id}`} className={index ? 'sr-only' : undefined}>Formula</label><input id={`formula-${component.id}`} type="text" spellCheck={false} value={component.compound} onChange={event => updateComponent(component.id, 'compound', event.target.value)} aria-invalid={!!error && invalidField === `formula-${component.id}`} aria-describedby={error && invalidField === `formula-${component.id}` ? `formula-error-${component.id}` : undefined} />{error && invalidField === `formula-${component.id}` && <span className="validation-error" id={`formula-error-${component.id}`}>{error}</span>}</div>
                   <div className="xas-field"><label htmlFor={`amount-${component.id}`} className={index ? 'sr-only' : undefined}>{calcMode === 'pellet' ? 'Mass (mg)' : 'mg/cm²'}</label><input id={`amount-${component.id}`} type="number" min="0" step="any" value={calcMode === 'pellet' ? component.mass : component.area_density} onChange={event => updateComponent(component.id, calcMode === 'pellet' ? 'mass' : 'area_density', event.target.value)} aria-invalid={!!error && invalidField === `amount-${component.id}`} aria-describedby={error && invalidField === `amount-${component.id}` ? `amount-error-${component.id}` : undefined} />{error && invalidField === `amount-${component.id}` && <span className="validation-error" id={`amount-error-${component.id}`}>{error}</span>}</div>
-                  <button className="icon-button danger" aria-label={`Remove component ${index + 1}`} onClick={() => { cancelEdgeLookup(); setComponents(previous => previous.filter(item => item.id !== component.id)); }}><Trash2 size={14} /></button>
+                  <button className="icon-button danger" aria-label={`Remove component ${index + 1}`} onClick={() => { cancelEdgeLookup(); setComponents(previous => previous.filter(item => item.id !== component.id)); }}><TrashIcon size={14} /></button>
                 </div>
               ))}</div>
               {!components.length && <p className="field-hint">Press + to add a component.</p>}
             </section>
             <section className="xas-param-section" aria-labelledby="edges-title">
-              <div className="xas-section-head"><h3 className="xas-section-heading" id="edges-title"><span className="xas-section-icon"><Activity size={16} aria-hidden="true" /></span>Measurement edges</h3><button className="icon-button xas-section-add" aria-label="Add edge" title="Add edge" onClick={() => editEdges(previous => [...previous, { id: uid(), type: 'K', element: 'Co' }])}><Plus size={17} /></button></div>
+              <div className="xas-section-head"><h3 className="xas-section-heading" id="edges-title"><span className="xas-section-icon"><EdgeIcon size={18} aria-hidden="true" /></span>Measurement edges</h3><button className="icon-button xas-section-add" aria-label="Add edge" title="Add edge" onClick={() => editEdges(previous => [...previous, { id: uid(), type: 'K', element: 'Co' }])}><PlusIcon size={17} /></button></div>
               <div className={autoEdges ? 'edge-range is-auto' : 'edge-range'}>
                 <div className="xas-field"><label htmlFor="edge-min">From (keV)</label><input id="edge-min" type="number" min="0" step="any" value={autoEdgeMin} onChange={event => { cancelEdgeLookup(); setAutoEdgeMin(event.target.value); }} /></div>
                 <div className="xas-field"><label htmlFor="edge-max">To (keV)</label><input id="edge-max" type="number" min="0" step="any" value={autoEdgeMax} onChange={event => { cancelEdgeLookup(); setAutoEdgeMax(event.target.value); }} /></div>
@@ -342,7 +342,7 @@ function App() {
                 <div className="edge-row" key={edge.id}>
                   <label htmlFor={`element-${edge.id}`} className="sr-only">Element {index + 1}</label><select id={`element-${edge.id}`} value={edge.element} onChange={event => updateEdge(edge.id, 'element', event.target.value)}>{elementsList.length ? elementsList.map(element => <option key={element.symbol} value={element.symbol}>{element.symbol} · Z {element.atomic_number}</option>) : <option value={edge.element}>{edge.element}</option>}</select>
                   <label htmlFor={`shell-${edge.id}`} className="sr-only">Shell {index + 1}</label><select id={`shell-${edge.id}`} value={edge.type} onChange={event => updateEdge(edge.id, 'type', event.target.value)}>{['K', 'L1', 'L2', 'L3'].map(shell => <option key={shell}>{shell}</option>)}</select>
-                  <button className="icon-button danger" aria-label={`Remove ${edge.element} ${edge.type} edge ${index + 1}`} onClick={() => editEdges(previous => previous.filter(item => item.id !== edge.id))}><Trash2 size={14} /></button>
+                  <button className="icon-button danger" aria-label={`Remove ${edge.element} ${edge.type} edge ${index + 1}`} onClick={() => editEdges(previous => previous.filter(item => item.id !== edge.id))}><TrashIcon size={14} /></button>
                 </div>
               ))}</div>
               {!edges.length && <p className="field-hint">Find edges, or press + to add one.</p>}
@@ -362,13 +362,13 @@ function App() {
           </div>
           <div className="xas-results-notices" aria-live="polite">
             {isCalculating && <div className="xas-notice info">Calculating the requested edges…{calculation && ' Previous results remain visible below.'}</div>}
-            {stale && <div className="xas-notice warning"><AlertCircle size={16} aria-hidden="true" /><span>Inputs have changed. These results use the previous configuration. Calculate again to update.</span></div>}
+            {stale && <div className="xas-notice warning"><InfoAlertIcon size={16} aria-hidden="true" /><span>Inputs have changed. These results use the previous configuration. Calculate again to update.</span></div>}
             {error && calculation && <div className="xas-notice error">Calculation needs attention. Previous results are shown below.</div>}
           </div>
-          {!results.length && !isCalculating && <div className="xas-results-empty"><span className="xas-results-empty-icon" aria-hidden="true"><Activity size={26} /></span><h3>Your sample, at each edge</h3><p>Set the composition and measurement edges, then calculate absorption to see the predicted spectra.</p></div>}
+          {!results.length && !isCalculating && <div className="xas-results-empty"><span className="xas-results-empty-icon" aria-hidden="true"><EdgeIcon size={26} /></span><h3>Your sample, at each edge</h3><p>Set the composition and measurement edges, then calculate absorption to see the predicted spectra.</p></div>}
           {results.length > 0 && <div className="xas-summary-row">
           {results.length > 0 && (
-            <ViewerPanel className="summary-panel" title="Summary" icon={ListChecks} detail="Target jump 1.0 · max abs. < 4">
+            <ViewerPanel className="summary-panel" title="Summary" icon={SummaryIcon} detail="Target jump 1.0 · max abs. < 4">
               <div className="summary-scroll">
                 <table className="summary-table">
                   <thead><tr><th>Edge</th><th>Edge jump</th><th>Max abs.</th><th>Status</th></tr></thead>
@@ -393,7 +393,7 @@ function App() {
             </ViewerPanel>
           )}
           {results.some(result => !result.error) && (
-            <ViewerPanel className="summary-panel loading-panel" title="Sample for edge jump 1.0" icon={Scale} detail="Apply one edge, or one loading for all">
+            <ViewerPanel className="summary-panel loading-panel" title="Sample for edge jump 1.0" icon={BalanceIcon} detail="Apply one edge, or one loading for all">
               <div className="summary-scroll">
                 <table className="summary-table">
                   <thead><tr><th>Edge</th><th>Amount</th><th><span className="sr-only">Apply</span></th></tr></thead>
@@ -442,8 +442,8 @@ function App() {
         </section>
       </main>
       <footer className="xas-status">
-        <span className="xas-status-links">Built by the <a href="https://dr-xas.org/" target="_blank" rel="noreferrer">Dr. XAS team</a><a href="https://x.com/drx_xas" target="_blank" rel="noreferrer" aria-label="Dr. XAS on X"><Twitter size={14} /></a><a href="mailto:dr.xas.drx@gmail.com" aria-label="Email Dr. XAS"><Mail size={14} /></a></span>
-        <span className="like-control"><span>Useful for your experiment?</span><button onClick={handleLike} disabled={likeBusy} aria-pressed={liked} aria-label={liked ? 'Remove appreciation' : 'Appreciate this app'}><ThumbsUp size={14} fill={liked ? 'currentColor' : 'none'} />{likeCount ?? '—'}</button>{likeError && <span role="status">{likeError}</span>}</span>
+        <span className="xas-status-links">Built by the <a href="https://dr-xas.org/" target="_blank" rel="noreferrer">Dr. XAS team</a><a href="https://x.com/drx_xas" target="_blank" rel="noreferrer" aria-label="Dr. XAS on X"><XLogoIcon size={14} /></a><a href="mailto:dr.xas.drx@gmail.com" aria-label="Email Dr. XAS"><MailIcon size={14} /></a></span>
+        <span className="like-control"><span>Useful for your experiment?</span><button onClick={handleLike} disabled={likeBusy} aria-pressed={liked} aria-label={liked ? 'Remove appreciation' : 'Appreciate this app'}><HeartIcon size={15} filled={liked} />{likeCount ?? '—'}</button>{likeError && <span role="status">{likeError}</span>}</span>
         {BUILD_LABEL && <span className="xas-version" title={`Built from ${BUILD_SHA || 'an unknown commit'}${BUILD_DATE ? `, committed ${BUILD_DATE}` : ''}`}>{BUILD_LABEL}</span>}
       </footer>
     </div>

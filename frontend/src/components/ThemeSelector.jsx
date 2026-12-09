@@ -1,11 +1,11 @@
 import { useRef } from 'react';
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { MonitorIcon, MoonIcon, SunIcon } from './icons';
 import './ThemeSelector.css';
 
 const CHOICES = [
-  { value: 'system', label: 'System', icon: <Monitor size={15} aria-hidden="true" />, title: 'Follow the system theme' },
-  { value: 'light', label: 'Light', icon: <Sun size={15} aria-hidden="true" />, title: 'Light theme' },
-  { value: 'dark', label: 'Dark', icon: <Moon size={15} aria-hidden="true" />, title: 'Dark theme' },
+  { value: 'system', label: 'System', icon: <MonitorIcon size={15} aria-hidden="true" />, title: 'Follow the system theme' },
+  { value: 'light', label: 'Light', icon: <SunIcon size={15} aria-hidden="true" />, title: 'Light theme' },
+  { value: 'dark', label: 'Dark', icon: <MoonIcon size={15} aria-hidden="true" />, title: 'Dark theme' },
 ];
 
 /** System, light and dark, the same three choices the other Dr.XAS apps offer. */

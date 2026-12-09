@@ -65,7 +65,7 @@ html[data-theme="dark"] { --xas-card-shadow: none; }
 .xas-section-head { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 2px; border-bottom: 1px solid var(--ath-line); }
 .xas-section-heading { display: flex; flex: 1 1 auto; align-items: center; gap: 9px; color: var(--ath-ink); font-size: var(--text-section); font-weight: 600; }
 /* A touch of the brand: each heading icon sits on a soft violet chip. */
-.xas-section-icon { display: grid; flex: none; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--ath-primary-soft); color: var(--ath-primary); }
+.xas-section-icon { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--ath-primary-soft); color: var(--ath-primary); }
 .xas-app .xas-section-add { color: var(--ath-primary); }
 .xas-app .xas-section-add:hover:not(:disabled) { background: var(--ath-primary-soft); color: var(--ath-primary); }
 
@@ -204,7 +204,10 @@ html[data-theme="dark"] { --xas-field-bg: hsl(240 4% 14%); }
 .xas-app .summary-apply { min-height: 24px; padding: 1px 10px; font-size: var(--text-label); }
 /* The one loading that serves every edge at once, set apart from the per-edge rows. */
 .summary-panel .summary-scroll { padding: 0 8px 6px; }
-.xas-summary-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 12px; align-items: start; }
+.xas-summary-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 12px; align-items: stretch; }
+.xas-summary-row > .summary-panel { height: 100%; }
+/* One row height in both cards, so each edge sits on the same line side by side. */
+.summary-table tbody td { height: 40px; padding-top: 0; padding-bottom: 0; }
 .summary-table tbody tr.is-ok td { background: var(--ath-success-bg); }
 .summary-table tbody tr.is-warn td { background: var(--ath-warning-bg); }
 .summary-table tbody tr.is-error td { background: var(--ath-error-bg, var(--ath-warning-bg)); }
@@ -271,3 +274,4 @@ html[data-theme="dark"] { --xas-field-bg: hsl(240 4% 14%); }
   .xas-brand-accent { background: none; color: CanvasText; }
   .xas-app .xas-primary { border-color: ButtonText; background: ButtonFace; color: ButtonText; }
 }
+.xi { flex: none; display: inline-block; vertical-align: middle; }
