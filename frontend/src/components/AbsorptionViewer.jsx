@@ -1,5 +1,5 @@
 import { lazy, Suspense, useId, useMemo, useRef, useState } from 'react';
-import { Activity, AlertTriangle, Download, RotateCcw } from 'lucide-react';
+import { Activity, AlertTriangle, Download, List, RotateCcw } from 'lucide-react';
 import { BlockMath } from 'react-katex';
 import ViewerPanel from './ViewerPanel';
 import { absorptionWarnings, createAbsorptionPlot, formatMetric } from '../lib/absorption-viewer';
@@ -7,15 +7,15 @@ import 'katex/dist/katex.min.css';
 import './AbsorptionViewer.css';
 
 const Plot = lazy(() => import('react-plotly.js'));
-const DEFAULT_HEIGHT = 380;
-const MIN_HEIGHT = 280;
+const DEFAULT_HEIGHT = 260;
+const MIN_HEIGHT = 180;
 const MAX_HEIGHT = 800;
 
 // The resize, keyboard and export behaviour was adapted from ViewerPanel,
 // ViewerDisplayControls and ResizablePlotCard in xraylarch-web
 // 5abaf8c784cd5f056ab783f9556d35a0937b7056. Host-owned controls intentionally
 // expose only the attenuation data provided by XASprep.
-export default function AbsorptionViewer({ result, theme = 'light', revision }) {
+export default function AbsorptionViewer({ result, theme = 'light', revision, tone = 0 }) {
   const id = useId();
   const plotRef = useRef(null);
   const dragRef = useRef(null);
@@ -74,16 +74,26 @@ export default function AbsorptionViewer({ result, theme = 'light', revision }) 
   }
 
   const canExport = !result.error && !!plot && plotReady && !exporting;
-  const download = (
+  // The plot's display controls live in the card heading as icons, so the card
+  // spends its height on the plot.
+  const actions = <>
+    {plot && <button type="button" className="viewer-icon-button" aria-pressed={showLegend} onClick={() => setShowLegend(value => !value)}
+      aria-label={`${showLegend ? 'Hide' : 'Show'} the ${title} legend`} title={showLegend ? 'Hide legend' : 'Show legend'}>
+      <List size={15} aria-hidden="true" />
+    </button>}
+    {plot && <button type="button" className="viewer-icon-button" onClick={() => setViewRevision(value => value + 1)}
+      aria-label={`Reset the ${title} zoom`} title="Reset zoom">
+      <RotateCcw size={14} aria-hidden="true" />
+    </button>}
     <button type="button" className="viewer-icon-button" onClick={downloadImage} disabled={!canExport}
       aria-label={`Download the ${title} plot as a PNG image`} title={exporting ? 'Exporting…' : 'Download the current plot as a PNG image'}>
-      <Download size={17} aria-hidden="true" />
+      <Download size={15} aria-hidden="true" />
     </button>
-  );
+  </>;
 
   return (
-    <ViewerPanel className="absorption-viewer" title={title} label={`${title} calculation result`} icon={Activity}
-      detail={Number.isFinite(result.edge_value) ? `${formatMetric(result.edge_value, 1)} eV` : null} actions={download}>
+    <ViewerPanel className={`absorption-viewer tone-${tone}`} title={title} label={`${title} calculation result`} icon={Activity}
+      detail={Number.isFinite(result.edge_value) ? `${formatMetric(result.edge_value, 0)} eV` : null} actions={actions}>
       {result.error ? <div className="absorption-viewer-error" role="alert">{result.error}</div> : <>
         <div className="absorption-context">
           <dl className="absorption-metrics">
@@ -120,21 +130,6 @@ export default function AbsorptionViewer({ result, theme = 'light', revision }) 
             </Suspense>
           </div>
 
-          <div className="viewer-display-controls" role="group" aria-label={`${title} display controls`}>
-            <div className="viewer-control-group">
-              <label className="viewer-toggle"><input type="checkbox" checked={showLegend} onChange={event => setShowLegend(event.target.checked)} />Show legend</label>
-              <label className="viewer-field">Height
-                <select value={height} onChange={event => resize(Number(event.target.value))} aria-label={`${title} plot height`}>
-                  {[...new Set([280, DEFAULT_HEIGHT, 520, 680, height])].sort((a, b) => a - b).map(value => <option key={value} value={value}>{value} px</option>)}
-                </select>
-              </label>
-              <span className="viewer-control-note">Calculated with xraylib · energy in eV</span>
-            </div>
-            <div className="viewer-control-group viewer-control-end">
-              <button type="button" onClick={() => setViewRevision(value => value + 1)} title="Restore the calculated energy and absorption ranges"><RotateCcw size={13} aria-hidden="true" />Reset zoom</button>
-            </div>
-          </div>
-
           <div className="viewer-plot-resizer" role="separator" tabIndex={0} data-resizing={resizing || undefined}
             aria-label={`Resize ${title} plot height`} aria-controls={`${id}-plot`} aria-orientation="horizontal"
             aria-valuemin={MIN_HEIGHT} aria-valuemax={MAX_HEIGHT} aria-valuenow={height} aria-valuetext={`${height} pixels`}
@@ -146,7 +141,7 @@ export default function AbsorptionViewer({ result, theme = 'light', revision }) 
             onLostPointerCapture={endResize}
             onKeyDown={keyboardResize}
             onDoubleClick={() => resize(DEFAULT_HEIGHT)}>
-            <span className="viewer-plot-grip" aria-hidden="true" />Drag to resize plot
+            <span className="viewer-plot-grip" aria-hidden="true" />
           </div>
         </> : <div className="absorption-viewer-error" role="status">Plot data not provided. Available calculation metrics are shown above.</div>}
 
