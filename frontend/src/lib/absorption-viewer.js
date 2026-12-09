@@ -10,8 +10,9 @@ const themes = {
   dark: { canvas: '#17171c', text: '#fafafa', muted: '#a1a1aa', grid: '#313032', zero: '#52525b', line: '#52525b', hover: '#27272a', accent: '#a78bfa' },
 };
 
-// The family's first categorical colours, in order: absorption, then transmission.
-export const TRACE_COLORS = ['#16736b', '#c37b38', '#7470b0', '#c85a65', '#467cac', '#8e9c47', '#967055'];
+// XASprep draws its curves in the Dr.XAS brand gradient's colours, as its cards
+// are: absorption in plum, transmission in coral, then the steps between.
+export const TRACE_COLORS = ['#6a1b8a', '#e0564f', '#ab2c83', '#8a2482', '#f07a6a', '#581477', '#c8407a'];
 // Absorption is the result; transmission is read against it, so it stays lighter and dashed.
 const TRACE_WIDTHS = [2, 1.6];
 

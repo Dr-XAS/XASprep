@@ -53,8 +53,8 @@ page fills the window and the two columns scroll separately. Below 900 px they s
 to 44 px on coarse pointers, and keep visible labels, units and focus rings.
 
 Plots use the family Plotly style: white plot area in light, #17171c in dark,
-light grid, axis lines with outside ticks, Figtree 12 px. Traces take the classic
-categorical palette by order (teal, copper, violet, …) and are lightened on the
+light grid, axis lines with outside ticks, Figtree 12 px. Traces take the brand
+gradient's colours by order (plum absorption, coral transmission, then rose, …) and are lightened on the
 dark canvas to at least 3.5:1 contrast. Absorption is solid; transmission keeps
 the backend's dash-dot style. The legend sits above the plot because both upper
 corners of a dual-axis edge plot hold data.
