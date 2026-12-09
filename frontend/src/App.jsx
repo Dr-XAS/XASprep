@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
-import { PlusIcon, TrashIcon, BeamIcon, MoleculeIcon, EdgeIcon, HeartIcon, GithubIcon, XLogoIcon, MailIcon, PelletIcon, InfoAlertIcon, ResetIcon, SummaryIcon, BalanceIcon } from './components/icons';
+import { PlusIcon, TrashIcon, BeamIcon, FlaskIcon, EdgeIcon, HeartIcon, GithubIcon, XLogoIcon, MailIcon, PelletIcon, InfoAlertIcon, ResetIcon, SummaryIcon, BalanceIcon } from './components/icons';
 import AbsorptionViewer from './components/AbsorptionViewer';
 import ThemeSelector from './components/ThemeSelector';
 import ViewerPanel from './components/ViewerPanel';
@@ -317,7 +317,7 @@ function App() {
               </div>
             </section>
             <section className="xas-param-section" aria-labelledby="sample-title">
-              <div className="xas-section-head"><h3 className="xas-section-heading" id="sample-title"><span className="xas-section-icon"><MoleculeIcon size={18} aria-hidden="true" /></span>Sample composition</h3><button className="icon-button xas-section-add" aria-label="Add component" title="Add component" onClick={() => { cancelEdgeLookup(); setComponents(previous => [...previous, { id: uid(), compound: 'Al', mass: 5, area_density: 10 }]); }}><PlusIcon size={17} /></button></div>
+              <div className="xas-section-head"><h3 className="xas-section-heading" id="sample-title"><span className="xas-section-icon"><FlaskIcon size={18} aria-hidden="true" /></span>Sample composition</h3><button className="icon-button xas-section-add" aria-label="Add component" title="Add component" onClick={() => { cancelEdgeLookup(); setComponents(previous => [...previous, { id: uid(), compound: 'Al', mass: 5, area_density: 10 }]); }}><PlusIcon size={17} /></button></div>
               <div className="sample-list">{components.map((component, index) => (
                 <div className="sample-row" key={component.id}>
                   <span className="row-number" aria-hidden="true">{index + 1}</span>

@@ -28,21 +28,23 @@ export const EdgeIcon = props => (
   </Base>
 );
 
-// A pressed pellet, seen from a little above.
+// A pellet seen face on, with its diameter measured across it.
 export const PelletIcon = props => (
   <Base {...props}>
-    <ellipse cx="12" cy="9.5" rx="9" ry="3.3" />
-    <path d="M3 9.5v4c0 1.8 4 3.3 9 3.3s9-1.5 9-3.3v-4" />
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M6.5 12h11" />
+    <path d="m8.3 10.2-1.8 1.8 1.8 1.8M15.7 10.2l1.8 1.8-1.8 1.8" />
   </Base>
 );
 
-// Three bonded atoms: what the sample is made of.
-export const MoleculeIcon = props => (
+// A flask with its contents: what the sample is made of.
+export const FlaskIcon = props => (
   <Base {...props}>
-    <path d="m9 9.6 2 4.8M15 9.6l-2 4.8M9.6 7h4.8" />
-    <circle cx="7" cy="7" r="2.6" />
-    <circle cx="17" cy="7" r="2.6" />
-    <circle cx="12" cy="17" r="3.2" />
+    <path d="M9 3.5h6" />
+    <path d="M10 3.5v5.3l-5.2 8.6A2.1 2.1 0 0 0 6.6 20.5h10.8a2.1 2.1 0 0 0 1.8-3.1L14 8.8V3.5" />
+    <path d="M7.2 14.5h9.6" />
+    <circle cx="10.5" cy="17.4" r="0.9" />
+    <circle cx="13.8" cy="16.6" r="0.6" />
   </Base>
 );
 
