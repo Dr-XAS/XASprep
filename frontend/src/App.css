@@ -59,8 +59,11 @@ html[data-theme="dark"] .xas-logo .xas-logo-dark { display: block; }
 .xas-param-fields { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; padding: 4px 14px 14px; overflow: auto; }
 /* Plain white cards on the cream canvas, as in the original EasyXASCalc: a
    heading with a quiet icon, a hairline under it, then the fields. */
-.xas-param-section { display: flex; flex-direction: column; gap: 10px; padding: 4px 14px 14px; border: 1px solid var(--ath-line); border-radius: 10px; background: var(--ath-surface); box-shadow: var(--ath-shadow); }
-.xas-section-heading { display: flex; align-items: center; gap: 8px; min-height: 40px; margin: 0 -14px 2px; padding: 0 14px; border-bottom: 1px solid var(--ath-line); color: var(--ath-ink); font-size: var(--text-section); font-weight: 600; }
+/* Borderless cards: whitespace and a soft shadow do the separating. */
+:root { --xas-card-shadow: 0 2px 6px rgb(24 24 27 / 4%), 0 8px 24px rgb(24 24 27 / 6%); }
+html[data-theme="dark"] { --xas-card-shadow: none; }
+.xas-param-section { display: flex; flex-direction: column; gap: 10px; padding: 6px 16px 16px; border-radius: 12px; background: var(--ath-surface); box-shadow: var(--xas-card-shadow); }
+.xas-section-heading { display: flex; align-items: center; gap: 8px; min-height: 38px; color: var(--ath-ink); font-size: var(--text-section); font-weight: 600; }
 .xas-section-icon { display: grid; flex: none; place-items: center; color: var(--ath-muted); }
 .xas-section-heading small { margin-left: auto; color: var(--ath-muted); font-size: var(--text-caption); font-weight: 400; }
 
@@ -103,7 +106,7 @@ html[data-theme="dark"] .xas-logo .xas-logo-dark { display: block; }
   line-height: var(--leading-control);
   white-space: nowrap;
 }
-.xas-param-section > .xas-add { align-self: flex-start; min-height: 26px; padding: 2px 8px; border-style: dashed; background: transparent; color: var(--ath-primary); font-size: var(--text-label); }
+.xas-param-section > .xas-add { align-self: flex-start; min-height: 26px; padding: 2px 4px; border: 0; background: transparent; color: var(--ath-primary); font-size: var(--text-label); }
 .xas-app .xas-button:hover:not(:disabled) { background: var(--ath-surface-muted); }
 .xas-app :is(.xas-button, .xas-primary):disabled { opacity: 0.45; }
 .xas-app .xas-primary {
@@ -124,10 +127,10 @@ html[data-theme="dark"] .xas-logo .xas-logo-dark { display: block; }
 .xas-app .xas-link-button { padding: 0; border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 
 /* Choices that stay selected: the calculation mode and the diameter presets. */
-.xas-segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border: 1px solid var(--ath-line); border-radius: 7px; background: var(--ath-surface-muted); }
+.xas-segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: 8px; background: var(--ath-surface-muted); }
 .xas-app .xas-segmented button,
 .xas-app .xas-chip { min-height: 28px; padding: 3px 10px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--ath-muted); font-size: var(--text-body); font-weight: 500; white-space: nowrap; }
-.xas-app .xas-chip { border-color: var(--ath-line); background: var(--ath-surface); font-size: var(--text-label); }
+.xas-app .xas-chip { border-color: transparent; background: var(--ath-surface-muted); font-size: var(--text-label); }
 .xas-app :is(.xas-segmented button, .xas-chip):hover:not([aria-pressed="true"]) { color: var(--ath-ink); }
 .xas-app :is(.xas-segmented button, .xas-chip)[aria-pressed="true"] { border-color: var(--ath-primary-line); background: var(--ath-primary-soft); color: var(--ath-primary); font-weight: 600; }
 
@@ -180,9 +183,9 @@ html[data-theme="dark"] .xas-logo .xas-logo-dark { display: block; }
 
 .summary-scroll { position: relative; overflow-x: auto; }
 .summary-table { width: 100%; border-collapse: collapse; font-size: var(--text-body); }
-.summary-table :where(th, td) { padding: 5px 10px; border-bottom: 1px solid var(--ath-line); text-align: left; vertical-align: middle; white-space: nowrap; }
+.summary-table :where(th, td) { padding: 6px 14px; text-align: left; vertical-align: middle; white-space: nowrap; }
 .summary-table tbody tr:last-child td { border-bottom: 0; }
-.summary-table th { background: var(--ath-canvas); color: var(--ath-muted); font-size: var(--text-caption); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+.summary-table th { padding-top: 2px; background: transparent; color: var(--ath-muted); font-size: var(--text-caption); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
 .summary-edge { font-weight: 600; }
 .summary-number { font-variant-numeric: tabular-nums; }
 .summary-number.is-warning { color: var(--ath-warning-ink); font-weight: 600; }
@@ -194,7 +197,7 @@ html[data-theme="dark"] .xas-logo .xas-logo-dark { display: block; }
 .xas-app .summary-apply { min-height: 24px; padding: 1px 10px; font-size: var(--text-label); }
 
 /* Status bar */
-.xas-status { display: flex; flex: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; min-height: 33px; padding: 4px 18px; border-top: 1px solid var(--ath-line); background: var(--ath-surface-muted); color: var(--ath-muted); font-size: var(--text-caption); }
+.xas-status { display: flex; flex: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; min-height: 33px; padding: 4px 18px; background: var(--ath-canvas); color: var(--ath-muted); font-size: var(--text-caption); }
 .xas-status-links { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
 .xas-status-links a { display: inline-flex; color: var(--ath-muted); }
 .xas-status-links a:hover { color: var(--ath-ink); }
@@ -216,7 +219,7 @@ html[data-theme="dark"] .xas-logo .xas-logo-dark { display: block; }
   .xas-center { overflow-y: auto; }
   /* A hairline with a wider grab area; it lights up while dragged or focused. */
   .xas-splitter { position: relative; display: block; background: transparent; cursor: col-resize; touch-action: none; user-select: none; }
-  .xas-splitter::before { content: ""; position: absolute; inset: 0 3px; background: var(--ath-line); transition: background 120ms ease, inset 120ms ease; }
+  .xas-splitter::before { content: ""; position: absolute; inset: 0 3px; background: transparent; transition: background 120ms ease, inset 120ms ease; }
   .xas-splitter::after { content: ""; position: absolute; top: 50%; left: 1px; width: 5px; height: 32px; border-radius: 3px; background: var(--ath-line-strong); transform: translateY(-50%); }
   .xas-splitter:hover::before, .xas-splitter:focus-visible::before, .xas-splitter[data-resizing]::before { inset: 0 2px; background: var(--ath-primary); }
   .xas-splitter:hover::after, .xas-splitter:focus-visible::after, .xas-splitter[data-resizing]::after { background: var(--ath-primary); }

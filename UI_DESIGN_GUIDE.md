@@ -34,8 +34,9 @@ its own breaks one of the two themes, so use a token. The primary is the family
 violet (hsl 263 70% 50% light, 255 92% 76% dark); the plum-to-coral brand
 gradient appears in the wordmark accent; XASprep's plot curves also take its colours. The page canvas is the warm cream
 of XAScraft, settings and viewer cards sit on white. Cards follow the original EasyXASCalc: plain white,
-rounded 10 px, a heading with a quiet grey icon over a hairline, and on an edge
-card the two numbers in a small grey box with violet values. No card tints. Figtree is used for page and
+rounded 12 px, borderless with a soft shadow, a heading with a quiet grey icon and
+no divider, and on an edge card the two numbers in a small grey box with violet
+values. Whitespace separates things, not lines; no card tints. Figtree is used for page and
 plot text, on the family type scale (`--text-caption` 11 px to `--text-display`
 22 px).
 
@@ -49,7 +50,7 @@ cards side by side as width allows; and a 33 px status bar. From 900 px up the
 page fills the window and the two columns scroll separately. Below 900 px they stack. Controls are 30 px, grow
 to 44 px on coarse pointers, and keep visible labels, units and focus rings.
 
-Plots use the family Plotly style: white plot area in light, #17171c in dark,
+Plots use the family Plotly style: white plot area in light, the card colour #09090b in dark,
 light grid, axis lines with outside ticks, Figtree 12 px. Traces take the brand
 gradient's colours by order (plum absorption, coral transmission, then rose, …) and are lightened on the
 dark canvas to at least 3.5:1 contrast. Absorption is solid; transmission keeps

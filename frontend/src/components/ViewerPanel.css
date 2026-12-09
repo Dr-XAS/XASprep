@@ -1,21 +1,18 @@
 .viewer-panel {
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--ath-line);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--ath-surface);
-  box-shadow: var(--ath-shadow);
+  box-shadow: var(--xas-card-shadow, var(--ath-shadow));
 }
 .viewer-panel-heading {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 12px;
-  min-height: 36px;
-  padding: 2px 6px 2px 10px;
-  border-bottom: 1px solid var(--ath-line);
+  min-height: 40px;
+  padding: 6px 8px 0 14px;
 }
-.viewer-panel[data-collapsed="true"] .viewer-panel-heading { border-bottom: 0; }
 .viewer-panel-heading h3 { flex: 1 1 auto; min-width: 0; font-size: var(--text-body); font-weight: 600; }
 .viewer-panel .viewer-panel-toggle {
   display: inline-flex;
