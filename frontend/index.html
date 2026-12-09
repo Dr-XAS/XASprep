@@ -1,10 +1,24 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/src/assets/logo/drxas_logo_small.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Dr. XAS - EasyXASCalc</title>
+    <script>
+      // Before the first paint, so a saved or system dark theme never flashes light.
+      // Same rule as src/lib/theme.js: a saved light or dark wins, otherwise follow the system.
+      (function () {
+        var theme = 'light';
+        try {
+          var saved = localStorage.getItem('xasprep-theme');
+          if (saved === 'light' || saved === 'dark') theme = saved;
+          else if (window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
+        } catch (e) { /* Light is always readable. */ }
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,0 +1,62 @@
+.viewer-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--ath-line);
+  border-radius: 7px;
+  background: var(--ath-surface);
+  box-shadow: var(--ath-shadow);
+}
+.viewer-panel-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  min-height: 44px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--ath-line);
+}
+.viewer-panel[data-collapsed="true"] .viewer-panel-heading { border-bottom: 0; }
+.viewer-panel-heading h3 { flex: 1 1 auto; min-width: 0; font-size: var(--text-section); font-weight: 500; }
+.viewer-panel .viewer-panel-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ath-ink);
+  font: inherit;
+  line-height: var(--leading-heading);
+  text-align: left;
+  cursor: pointer;
+}
+.viewer-panel .viewer-panel-toggle:hover { color: var(--ath-primary); }
+.viewer-panel .viewer-panel-toggle:focus-visible { outline: 2px solid var(--ath-primary); outline-offset: 2px; border-radius: 4px; }
+.viewer-panel-triangle { flex: none; color: var(--ath-muted); transition: transform 140ms ease; }
+.viewer-panel-toggle[aria-expanded="true"] .viewer-panel-triangle { transform: rotate(90deg); }
+.viewer-panel-icon { flex: 0 0 20px; }
+.viewer-panel-detail { flex: none; color: var(--ath-muted); font-size: var(--text-label); font-variant-numeric: tabular-nums; }
+.viewer-panel-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.viewer-panel-body { min-width: 0; }
+
+/* An icon-only action in the heading, such as the image download. */
+.viewer-panel .viewer-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ath-muted);
+  cursor: pointer;
+}
+.viewer-panel .viewer-icon-button:hover:not(:disabled) { background: var(--ath-surface-muted); color: var(--ath-ink); }
+.viewer-panel .viewer-icon-button:disabled { opacity: 0.45; cursor: default; }
+.viewer-panel .viewer-icon-button:focus-visible { outline: 2px solid var(--ath-primary); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) { .viewer-panel-triangle { transition: none; } }

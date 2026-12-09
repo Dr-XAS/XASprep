@@ -1,36 +1,55 @@
 # EasyXASCalc UI and viewer guide
 
-EasyXASCalc is a compact sample-preparation workbench. Its interface follows the
-`drxas-ui-design` and `drxas-scientific-viewers` packages from
-`DrXAS_skills/skills/web-app/`.
+EasyXASCalc is a compact sample-preparation workbench. It shares one look with
+the other Dr.XAS web apps (XAScraft, the Dr.XAS assistant and the DXAS viewer):
+the same colours, the Figtree typeface, the same header, settings column, panels
+and spectrum viewer. XAScraft is the reference; when the two disagree, match it.
 
 ## Implementation
 
 - `frontend/src/App.jsx` owns sample composition, pellet geometry, measurement
-  edges, API requests, calculation snapshots and the persisted light/dark choice.
+  edges, API requests, calculation snapshots and the theme choice (System, Light
+  or Dark; `src/lib/theme.js`, stored as `xasprep-theme`, and applied before
+  first paint by the script in `index.html`).
 - `frontend/src/lib/calculation.js` validates finite positive inputs and converts
   mg or mg/cm² to the backend's g/cm². Pellet area is π(diameter_mm / 20)² cm².
   Blank fields remain blank. Switching modes preserves loading without rounding.
-- `frontend/src/components/AbsorptionViewer.jsx` adapts the reference panel,
-  display controls and plot-height interaction to this app's attenuation data.
+- `frontend/src/components/ViewerPanel.jsx` is the family viewer card: a
+  collapsible heading with icon, title, detail and actions. The summary table and
+  each edge viewer use it.
+- `frontend/src/components/AbsorptionViewer.jsx` fills a viewer card with the
+  edge's metrics and formula, the plot, a display-controls bar (legend, height,
+  reset zoom) and a drag-to-resize bar.
 - `frontend/src/lib/absorption-viewer.js` clones Plotly payloads at the host
   boundary. Plotly may mutate the clone; the saved calculation remains intact.
-- `frontend/src/design-system/` contains the bundled tokens, Figtree fonts,
-  licenses, theme helper and source/local adaptation provenance.
+- `frontend/src/design-system/drxas-family.css` holds the family tokens and the
+  self-hosted Figtree faces; `fonts/` keeps the font files with their OFL licence,
+  and `integration-provenance.json` says where each value came from.
 
 ## Visual rules
 
-The application has one `.drx-ui` root with `data-drx-theme="light|dark"` and
-`data-drx-density="compact"`. Import tokens before component CSS. Use semantic
-`--drx-*` variables; existing aliases map to these tokens. Figtree is self-hosted
-and used for page and plot text. Keep its OFL license with the font files.
+Colour lives in the `--ath-*` tokens of `drxas-family.css`: light values on
+`:root`, dark ones on `html[data-theme="dark"]`. A rule that names a colour of
+its own breaks one of the two themes, so use a token. The primary is the family
+violet (hsl 263 70% 50% light, 255 92% 76% dark); the plum-to-coral brand
+gradient appears only in the wordmark accent. The page canvas is the warm cream
+of XAScraft, settings and viewer cards sit on white. Figtree is used for page and
+plot text, on the family type scale (`--text-caption` 11 px to `--text-display`
+22 px).
 
-The desktop layout has a 350 px configuration rail and a flexible results column.
-Below 850 px they stack. Controls start at 32 px with 8 px related gaps and
-12 px panel insets; coarse-pointer controls grow to 44 px. Use visible labels,
-units, keyboard focus, thin panel borders and wrapping controls. Magma is reserved
-for the main calculation action and interaction accents. Scientific traces retain
-their categorical identity and line styles; dark marks may be lightened for contrast.
+The layout follows XAScraft: a 66 px header with the Dr.XAS mark, wordmark,
+credits, source link and theme selector; a project bar with the status line;
+a 320 to 380 px settings column whose Calculate bar stays at its foot; results on the
+canvas; and a 33 px status bar. From 900 px up the page fills the window and the
+two columns scroll separately. Below 900 px they stack. Controls are 30 px, grow
+to 44 px on coarse pointers, and keep visible labels, units and focus rings.
+
+Plots use the family Plotly style: white plot area in light, #17171c in dark,
+light grid, axis lines with outside ticks, Figtree 12 px. Traces take the classic
+categorical palette by order (teal, copper, violet, …) and are lightened on the
+dark canvas to at least 3.5:1 contrast. Absorption is solid; transmission keeps
+the backend's dash-dot style. The legend sits above the plot because both upper
+corners of a dual-axis edge plot hold data.
 
 ## Scientific and interaction boundaries
 
@@ -64,6 +83,6 @@ validation, auto-edge discovery, per-edge errors, stale results, dark/light them
 plot zoom/legend/resize/collapse, keyboard focus and a 390 px viewport. Compare
 numeric outputs with the unchanged backend; a plausible plot is not validation.
 
-Full skill and upstream commit provenance is recorded in
-`frontend/src/design-system/integration-provenance.json` and source comments in
-the host viewer. The reference snapshot is not an installed viewer library.
+Provenance is recorded in `frontend/src/design-system/integration-provenance.json`.
+XAScraft's code is AGPL-3.0, so only its design values were taken; the CSS and
+components here are written for this app.
