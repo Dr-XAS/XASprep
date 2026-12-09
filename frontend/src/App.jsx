@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
-import { Plus, Trash2, Calculator, Layers, Activity, ThumbsUp, Github, Twitter, Mail, SlidersHorizontal, AlertCircle, RotateCcw, ListChecks } from 'lucide-react';
+import { Plus, Trash2, Calculator, Layers, Activity, ThumbsUp, Github, Twitter, Mail, SlidersHorizontal, AlertCircle, RotateCcw, ListChecks, Scale } from 'lucide-react';
 import AbsorptionViewer from './components/AbsorptionViewer';
 import ThemeSelector from './components/ThemeSelector';
 import ViewerPanel from './components/ViewerPanel';
@@ -366,30 +366,51 @@ function App() {
             {error && calculation && <div className="xas-notice error">Calculation needs attention. Previous results are shown below.</div>}
           </div>
           {!results.length && !isCalculating && <div className="xas-results-empty"><span className="xas-results-empty-icon" aria-hidden="true"><Activity size={26} /></span><h3>Your sample, at each edge</h3><p>Set the composition and measurement edges, then calculate absorption to see the predicted spectra.</p></div>}
+          {results.length > 0 && <div className="xas-summary-row">
           {results.length > 0 && (
             <ViewerPanel className="summary-panel" title="Summary" icon={ListChecks} detail="Target jump 1.0 · max abs. < 4">
               <div className="summary-scroll">
                 <table className="summary-table">
-                  <thead><tr><th>Edge</th><th>Edge jump</th><th>Max abs.</th><th>Status</th><th>Sample for jump 1.0</th><th><span className="sr-only">Apply</span></th></tr></thead>
+                  <thead><tr><th>Edge</th><th>Edge jump</th><th>Max abs.</th><th>Status</th></tr></thead>
                   <tbody>
                     {results.map((result, index) => {
                       const key = `${result.element}-${result.edge}-${index}`;
-                      if (result.error) return <tr key={key}><td className="summary-edge">{result.element} {result.edge}</td><td colSpan={5} className="summary-error">{result.error}</td></tr>;
+                      if (result.error) return <tr key={key} className="is-error"><td className="summary-edge">{result.element} {result.edge}</td><td colSpan={3} className="summary-error">{result.error}</td></tr>;
                       const warnings = absorptionWarnings(result);
                       const adjust = warnings.edgeJump || warnings.maxAbsorption;
-                      const absorbers = suggestedAbsorbers(result.suggestion);
-                      const matrixOver = result.suggestion?.matrix_scale != null && result.suggestion.matrix_scale < 1;
                       return (
-                        <tr key={key}>
+                        <tr key={key} className={adjust ? 'is-warn' : 'is-ok'}>
                           <td className="summary-edge">{result.element} {result.edge} <span className="summary-muted">{result.edge_value?.toFixed(0)} eV</span></td>
                           <td className={warnings.edgeJump ? 'summary-number is-warning' : 'summary-number'}>{result.edge_jump?.toFixed(2)}</td>
                           <td className={warnings.maxAbsorption ? 'summary-number is-warning' : 'summary-number'}>{result.abs_max?.toFixed(2)}</td>
                           <td><span className={adjust ? 'summary-badge warn' : 'summary-badge ok'}>{adjust ? 'Adjust' : 'OK'}</span></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </ViewerPanel>
+          )}
+          {results.some(result => !result.error) && (
+            <ViewerPanel className="summary-panel loading-panel" title="Sample for edge jump 1.0" icon={Scale} detail="Apply one edge, or one loading for all">
+              <div className="summary-scroll">
+                <table className="summary-table">
+                  <thead><tr><th>Edge</th><th>Amount</th><th><span className="sr-only">Apply</span></th></tr></thead>
+                  <tbody>
+                    {results.map((result, index) => {
+                      if (result.error) return null;
+                      const key = `${result.element}-${result.edge}-${index}`;
+                      const absorbers = suggestedAbsorbers(result.suggestion);
+                      const matrixOver = result.suggestion?.matrix_scale != null && result.suggestion.matrix_scale < 1;
+                      return (
+                        <tr key={key}>
+                          <td className="summary-edge">{result.element} {result.edge}</td>
                           <td>
                             {absorbers.length === 0 ? <span className="summary-muted">No sample contains {result.element}</span> : absorbers.map(c => <div key={c.compound}><strong>{toInputUnit(c.suggested_area_density).toFixed(1)}</strong> {inputUnitLabel} {c.compound}</div>)}
                             {matrixOver && <div className="summary-muted">matrix over limit, cap at {result.suggestion.compounds.filter(c => c.role === 'matrix').map(c => `${toInputUnit(c.suggested_area_density).toFixed(1)} ${inputUnitLabel} ${c.compound}`).join(', ')}</div>}
                           </td>
-                          <td>{absorbers.length > 0 && <button className="xas-button summary-apply" onClick={() => applySuggestion(result.suggestion)} disabled={isCalculating} aria-label={`Apply suggested amounts for ${result.element} ${result.edge}`}>Apply</button>}</td>
+                          <td className="summary-action">{absorbers.length > 0 && <button className="xas-button summary-apply" onClick={() => applySuggestion(result.suggestion)} disabled={isCalculating} aria-label={`Apply suggested amounts for ${result.element} ${result.edge}`}>Apply</button>}</td>
                         </tr>
                       );
                     })}
@@ -398,15 +419,17 @@ function App() {
                     <tfoot>
                       <tr className="summary-shared">
                         <td className="summary-edge">All edges <span className="summary-muted">one loading</span></td>
-                        <td colSpan={3}>
-                          <span className="summary-shared-edges">{calculation.shared.edges.map(edge => {
-                            const off = edge.edge_jump < 0.3 || edge.edge_jump > 3.5;
-                            return <span key={`${edge.element}-${edge.edge}`} className={off ? 'is-warning' : undefined}>{edge.element} {edge.edge} <strong>{edge.edge_jump.toFixed(2)}</strong></span>;
-                          })}</span>
-                          <span className="summary-muted">jump each · max abs. {Math.max(...calculation.shared.edges.map(edge => edge.abs_max)).toFixed(2)}</span>
+                        <td>
+                          {suggestedAbsorbers(calculation.shared).map(c => <div key={c.compound}><strong>{toInputUnit(c.suggested_area_density).toFixed(1)}</strong> {inputUnitLabel} {c.compound}</div>)}
+                          <div className="summary-muted">
+                            <span className="summary-shared-edges">{calculation.shared.edges.map(edge => {
+                              const off = edge.edge_jump < 0.3 || edge.edge_jump > 3.5;
+                              return <span key={`${edge.element}-${edge.edge}`} className={off ? 'is-warning' : undefined}>{edge.element} {edge.edge} <strong>{edge.edge_jump.toFixed(2)}</strong></span>;
+                            })}</span>
+                            jump each · max abs. {Math.max(...calculation.shared.edges.map(edge => edge.abs_max)).toFixed(2)}
+                          </div>
                         </td>
-                        <td>{suggestedAbsorbers(calculation.shared).map(c => <div key={c.compound}><strong>{toInputUnit(c.suggested_area_density).toFixed(1)}</strong> {inputUnitLabel} {c.compound}</div>)}</td>
-                        <td><button className="xas-primary summary-apply" onClick={() => applySuggestion(calculation.shared)} disabled={isCalculating} aria-label="Apply one loading for all edges">Apply</button></td>
+                        <td className="summary-action"><button className="xas-primary summary-apply" onClick={() => applySuggestion(calculation.shared)} disabled={isCalculating} aria-label="Apply one loading for all edges">Apply</button></td>
                       </tr>
                     </tfoot>
                   )}
@@ -414,6 +437,7 @@ function App() {
               </div>
             </ViewerPanel>
           )}
+          </div>}
           {results.length > 0 && <div className="xas-results-grid">{results.map((result, index) => <AbsorptionViewer key={`${result.element}-${result.edge}-${index}`} result={result} theme={theme} revision={calculation.revision} />)}</div>}
         </section>
       </main>

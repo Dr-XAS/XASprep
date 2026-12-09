@@ -82,8 +82,10 @@ Plot zoom and legend trace visibility survive presentation changes through a
 stable calculation/view revision. Reset zoom explicitly restores calculated
 ranges. Collapse keeps the viewer mounted. PNG export captures the current plot.
 
-The Summary offers each edge's own recipe and, with two or more edges, one
-loading for all of them (`shared_suggest` in `backend/core.py`): every compound
+The Summary card holds only Edge, Edge jump, Max abs. and Status; each row is
+tinted with its status colour (success green for OK, warning for Adjust).
+Beside it, the "Sample for edge jump 1.0" card offers each edge's own recipe
+and, with two or more edges, one loading for all of them (`shared_suggest` in `backend/core.py`): every compound
 holding any edge element is scaled by one factor, the rest stay as entered, and
 the factor brings the worst edge jump closest to the target (on a log scale)
 without any edge passing the absorption limit. Its Apply works like the others.

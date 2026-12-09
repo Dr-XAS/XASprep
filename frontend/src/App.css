@@ -189,7 +189,7 @@ html[data-theme="dark"] { --xas-field-bg: hsl(240 4% 14%); }
 .xas-results-empty p { max-width: 42ch; color: var(--ath-muted); }
 
 .summary-scroll { position: relative; overflow-x: auto; }
-.summary-table { width: 100%; border-collapse: collapse; font-size: var(--text-body); }
+.summary-table { width: 100%; border-collapse: separate; border-spacing: 0 3px; font-size: var(--text-body); }
 .summary-table :where(th, td) { padding: 6px 14px; text-align: left; vertical-align: middle; white-space: nowrap; }
 .summary-table tbody tr:last-child td { border-bottom: 0; }
 .summary-table th { padding-top: 2px; background: transparent; color: var(--ath-muted); font-size: var(--text-caption); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
@@ -203,6 +203,14 @@ html[data-theme="dark"] { --xas-field-bg: hsl(240 4% 14%); }
 .summary-badge.warn { border-color: var(--ath-warning-line); background: var(--ath-warning-bg); color: var(--ath-warning-ink); }
 .xas-app .summary-apply { min-height: 24px; padding: 1px 10px; font-size: var(--text-label); }
 /* The one loading that serves every edge at once, set apart from the per-edge rows. */
+.summary-panel .summary-scroll { padding: 0 8px 6px; }
+.xas-summary-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 12px; align-items: start; }
+.summary-table tbody tr.is-ok td { background: var(--ath-success-bg); }
+.summary-table tbody tr.is-warn td { background: var(--ath-warning-bg); }
+.summary-table tbody tr.is-error td { background: var(--ath-error-bg, var(--ath-warning-bg)); }
+.summary-table tbody tr:is(.is-ok, .is-warn, .is-error) td:first-child { border-radius: 6px 0 0 6px; }
+.summary-table tbody tr:is(.is-ok, .is-warn, .is-error) td:last-child { border-radius: 0 6px 6px 0; }
+.summary-action { text-align: right !important; width: 1%; }
 .summary-shared td { padding-top: 10px; padding-bottom: 10px; background: var(--ath-primary-soft); }
 .summary-shared-edges { display: inline-flex; flex-wrap: wrap; gap: 2px 12px; margin-right: 10px; }
 .summary-shared-edges .is-warning { color: var(--ath-warning-ink); }
