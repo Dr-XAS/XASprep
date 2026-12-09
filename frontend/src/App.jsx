@@ -28,6 +28,10 @@ const clampSidebar = value => Math.max(SIDEBAR_MIN, Math.min(SIDEBAR_MAX, Math.r
 const readSidebar = () => {
   try { const saved = Number(localStorage.getItem(SIDEBAR_KEY)); return saved ? clampSidebar(saved) : SIDEBAR_DEFAULT; } catch { return SIDEBAR_DEFAULT; }
 };
+// Set by vite.config.js from the commit this bundle was built from.
+const BUILD_LABEL = import.meta.env.VITE_BUILD_LABEL;
+const BUILD_SHA = import.meta.env.VITE_BUILD_SHA;
+const BUILD_DATE = import.meta.env.VITE_BUILD_DATE;
 // Edge cards cycle through this many soft tints (tone-0 … tone-4 in App.css).
 const EDGE_TONES = 5;
 const errorMessage = error => error.response?.data?.error || error.message || 'The calculation could not be completed. Please try again.';
@@ -283,7 +287,7 @@ function App() {
             <img className="xas-logo-dark" src={markDark} alt="" width="44" height="40" />
           </a>
           <div className="xas-brand-copy">
-            <h1 aria-label="EasyXASCalc">EasyXAS<span className="xas-brand-accent">Calc</span></h1>
+            <h1 aria-label="XASprep">XAS<span className="xas-brand-accent">prep</span></h1>
             <p className="xas-brand-credits"><span>sample preparation for XAS, powered by <a href="https://github.com/tschoonj/xraylib" target="_blank" rel="noreferrer">xraylib</a>,</span>{' '}<span>and developed by the <a href="https://dr-xas.org/" target="_blank" rel="noreferrer">Dr. XAS team</a>.</span></p>
           </div>
         </div>
@@ -404,6 +408,7 @@ function App() {
       <footer className="xas-status">
         <span className="xas-status-links">Built by the <a href="https://dr-xas.org/" target="_blank" rel="noreferrer">Dr. XAS team</a><a href="https://x.com/drx_xas" target="_blank" rel="noreferrer" aria-label="Dr. XAS on X"><Twitter size={14} /></a><a href="mailto:dr.xas.drx@gmail.com" aria-label="Email Dr. XAS"><Mail size={14} /></a></span>
         <span className="like-control"><span>Useful for your experiment?</span><button onClick={handleLike} disabled={likeBusy} aria-pressed={liked} aria-label={liked ? 'Remove appreciation' : 'Appreciate this app'}><ThumbsUp size={14} fill={liked ? 'currentColor' : 'none'} />{likeCount ?? '—'}</button>{likeError && <span role="status">{likeError}</span>}</span>
+        {BUILD_LABEL && <span className="xas-version" title={`Built from ${BUILD_SHA || 'an unknown commit'}${BUILD_DATE ? `, committed ${BUILD_DATE}` : ''}`}>{BUILD_LABEL}</span>}
       </footer>
     </div>
   );

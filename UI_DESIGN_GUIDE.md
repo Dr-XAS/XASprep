@@ -1,6 +1,6 @@
-# EasyXASCalc UI and viewer guide
+# XASprep UI and viewer guide
 
-EasyXASCalc is a compact sample-preparation workbench. It shares one look with
+XASprep (formerly EasyXASCalc) is a compact sample-preparation workbench. It shares one look with
 the other Dr.XAS web apps (XAScraft, the Dr.XAS assistant and the DXAS viewer):
 the same colours, the Figtree typeface, the same header, settings column, panels
 and spectrum viewer. XAScraft is the reference; when the two disagree, match it.
