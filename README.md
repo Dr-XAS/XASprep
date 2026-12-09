@@ -64,7 +64,7 @@ For more flexibility and scripting capabilities:
 - 🐍 **Backend**: Python + Flask + [xraylib](https://github.com/tschoonj/xraylib)
 - ⚛️ **Frontend**: React + Vite
 - 📊 **Plotting**: Plotly.js
-- 🎨 **Styling**: Dr.XAS semantic tokens, Figtree and Magma accents
+- 🎨 **Styling**: the Dr.XAS family design shared with XAScraft (Figtree, violet `--ath-*` tokens)
 
 ---
 

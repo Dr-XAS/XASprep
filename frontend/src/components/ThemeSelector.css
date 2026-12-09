@@ -1,0 +1,9 @@
+.theme-selector { display: inline-flex; flex: none; gap: 2px; padding: 2px; border-radius: 999px; }
+.theme-selector .theme-choice {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 26px; padding: 0; border: 0; border-radius: 999px;
+  background: transparent; color: var(--ath-muted); cursor: pointer;
+}
+.theme-selector .theme-choice:hover:not([aria-checked="true"]) { color: var(--ath-ink); }
+.theme-selector .theme-choice[aria-checked="true"] { background: var(--ath-primary-soft); color: var(--ath-primary); }
+.theme-selector .theme-choice:focus-visible { outline: 2px solid var(--ath-primary); outline-offset: 1px; }

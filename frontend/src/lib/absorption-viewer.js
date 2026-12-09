@@ -1,12 +1,19 @@
-// Host adapter for the Dr.XAS scientific-viewers reference snapshot:
-// xraylarch-web 5abaf8c784cd5f056ab783f9556d35a0937b7056, plot-theme.ts and
-// plot-typography.ts. No Athena processing or transforms are used here.
-export const PLOT_FONT = '"DrXAS Figtree", "Avenir Next", Avenir, "Helvetica Neue", Arial, sans-serif';
+// Host adapter between the backend's Plotly payload and the viewer. It gives
+// the plot the Dr.XAS family plot style: Figtree, a white (or near-black)
+// canvas, axis lines with outside ticks, faint grids, and the family's
+// categorical trace colours. No Athena processing or transforms are used here.
+export const PLOT_FONT = 'Figtree, "Avenir Next", Avenir, "Helvetica Neue", Helvetica, Arial, sans-serif';
 
+// The same plot colours as the spectrum viewers in XAScraft and the Dr.XAS workbench.
 const themes = {
-  light: { canvas: '#ffffff', text: '#1f1f1f', muted: '#5f6368', grid: '#e4e0e9', border: '#8b8493', accent: '#8c2981' },
-  dark: { canvas: '#1e1b26', text: '#f3eff6', muted: '#bdb5c6', grid: '#393241', border: '#897a97', accent: '#e6a0d8' },
+  light: { canvas: '#ffffff', text: '#444444', muted: '#444444', grid: '#edf0ed', zero: '#d8ded8', line: '#bdc8c0', hover: null, accent: '#6b26d9' },
+  dark: { canvas: '#17171c', text: '#fafafa', muted: '#a1a1aa', grid: '#313032', zero: '#52525b', line: '#52525b', hover: '#27272a', accent: '#a78bfa' },
 };
+
+// The family's first categorical colours, in order: absorption, then transmission.
+export const TRACE_COLORS = ['#16736b', '#c37b38', '#7470b0', '#c85a65', '#467cac', '#8e9c47', '#967055'];
+// Absorption is the result; transmission is read against it, so it stays lighter and dashed.
+const TRACE_WIDTHS = [2, 1.6];
 
 function luminance(channels) {
   return channels.map(channel => {
@@ -15,47 +22,54 @@ function luminance(channels) {
   }).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
 }
 
-// Preserve categorical hues and line styles; lift dark thin marks for contrast.
-// Continuous scales and scientific values are never recolored or normalized.
-function readableLine(color, theme) {
-  if (theme !== 'dark' || typeof color !== 'string') return color;
-  const rgb = color.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/i);
-  const channels = rgb ? rgb.slice(1).map(Number)
-    : /^#[\da-f]{6}$/i.test(color) ? [1, 3, 5].map(index => parseInt(color.slice(index, index + 2), 16)) : null;
+function hexChannels(color) {
+  return /^#[\da-f]{6}$/i.test(color) ? [1, 3, 5].map(index => parseInt(color.slice(index, index + 2), 16)) : null;
+}
+
+// Keep each trace's hue, and on the dark canvas lift only a line that would
+// fall below 3.5:1 contrast. Values and line styles are never changed.
+export function traceColorForTheme(color, theme) {
+  const channels = theme === 'dark' ? hexChannels(color) : null;
   if (!channels) return color;
-  const background = luminance([30, 27, 38]);
+  const background = luminance(hexChannels(themes.dark.canvas));
   for (let step = 0; step <= 20; step += 1) {
-    const adjusted = channels.map(channel => Math.round(channel + (255 - channel) * step / 20));
-    if ((luminance(adjusted) + 0.05) / (background + 0.05) >= 3.5) {
-      return `rgb(${adjusted.join(', ')})`;
+    const lifted = channels.map(channel => Math.round(channel + (255 - channel) * step / 20));
+    if ((luminance(lifted) + 0.05) / (background + 0.05) >= 3.5) {
+      return `#${lifted.map(channel => channel.toString(16).padStart(2, '0')).join('')}`;
     }
   }
   return color;
 }
 
-function axisForTheme(axis, colors) {
+function axisForTheme(axis, colors, standoff) {
   const title = typeof axis.title === 'string' ? { text: axis.title } : axis.title;
   return {
     ...axis,
     color: colors.muted,
     gridcolor: colors.grid,
-    zerolinecolor: colors.border,
-    linecolor: colors.border,
+    zerolinecolor: colors.zero,
+    showline: true,
+    linecolor: colors.line,
+    ticks: 'outside',
+    tickcolor: colors.line,
+    ticklen: 5,
     automargin: true,
-    tickfont: { ...axis.tickfont, family: PLOT_FONT, size: 11, color: colors.muted },
-    title: { ...title, font: { ...title?.font, family: PLOT_FONT, size: 12, color: colors.text }, standoff: 10 },
+    tickfont: { ...axis.tickfont, family: PLOT_FONT, size: 12, color: colors.muted },
+    title: { ...title, font: { ...title?.font, family: PLOT_FONT, size: 13, color: colors.text }, standoff },
   };
 }
 
 /**
  * Clone the Plotly payload at the host boundary: Plotly may mutate its inputs.
- * Encoded arrays, numbers, trace identities, axes and ranges remain unchanged.
+ * Encoded arrays, numbers, trace identities, dashes, axes and ranges remain
+ * unchanged; only colours, widths and type are set here.
  * Source revision identifies the calculation; view revision only resets zoom.
  */
 export function createAbsorptionPlot(plot, { theme = 'light', height = 380, showLegend = true, sourceRevision, viewRevision = 0 } = {}) {
   if (!plot || !Array.isArray(plot.data) || plot.data.length === 0) return null;
   const { data, layout = {} } = structuredClone(plot);
   const colors = themes[theme] || themes.light;
+  const font = { family: PLOT_FONT, size: 12, color: colors.text };
   const resultLayout = {
     ...layout,
     width: undefined,
@@ -63,28 +77,38 @@ export function createAbsorptionPlot(plot, { theme = 'light', height = 380, show
     autosize: true,
     paper_bgcolor: colors.canvas,
     plot_bgcolor: colors.canvas,
-    font: { ...layout.font, family: PLOT_FONT, size: 12, color: colors.text },
-    margin: { ...layout.margin, l: 58, r: 62, t: showLegend ? 54 : 24, b: 54 },
+    font: { ...layout.font, ...font },
+    margin: { ...layout.margin, l: 72, r: 72, t: showLegend ? 40 : 20, b: 60 },
     showlegend: showLegend,
+    // Above the plot rather than in a corner: on a dual-axis edge plot both
+    // top corners hold data, one trace on each axis.
     legend: {
       ...layout.legend,
-      orientation: 'h', x: 0, xanchor: 'left', y: 1.04, yanchor: 'bottom',
-      bgcolor: 'rgba(0,0,0,0)', bordercolor: colors.grid,
-      font: { ...layout.legend?.font, family: PLOT_FONT, size: 11, color: colors.text },
+      orientation: 'h', x: 0, xanchor: 'left', y: 1.02, yanchor: 'bottom',
+      bgcolor: 'rgba(0,0,0,0)', borderwidth: 0,
+      font: { ...layout.legend?.font, ...font },
     },
-    hoverlabel: { ...layout.hoverlabel, bgcolor: colors.canvas, bordercolor: colors.border, font: { family: PLOT_FONT, size: 12, color: colors.text } },
+    hoverlabel: {
+      ...layout.hoverlabel,
+      ...(colors.hover ? { bgcolor: colors.hover, bordercolor: colors.line } : {}),
+      font: { family: PLOT_FONT, size: 12, ...(colors.hover ? { color: colors.text } : {}) },
+    },
     modebar: { ...layout.modebar, bgcolor: 'rgba(0,0,0,0)', color: colors.muted, activecolor: colors.accent },
     datarevision: sourceRevision,
     uirevision: `${sourceRevision ?? 'absorption'}:${viewRevision}`,
   };
   for (const [key, value] of Object.entries(layout)) {
-    if (/^[xy]axis\d*$/.test(key)) resultLayout[key] = axisForTheme(value, colors);
+    if (/^[xy]axis\d*$/.test(key)) resultLayout[key] = axisForTheme(value, colors, key.startsWith('x') ? 16 : 15);
   }
   return {
-    data: data.map(trace => ({
-      ...trace,
-      ...(trace.line ? { line: { ...trace.line, color: readableLine(trace.line.color, theme) } } : {}),
-    })),
+    data: data.map((trace, index) => {
+      const color = TRACE_COLORS[index % TRACE_COLORS.length];
+      return {
+        ...trace,
+        line: { ...trace.line, color: traceColorForTheme(color, theme), width: TRACE_WIDTHS[index] ?? 1.6 },
+        ...(trace.marker ? { marker: { ...trace.marker, color: traceColorForTheme(color, theme) } } : {}),
+      };
+    }),
     layout: resultLayout,
   };
 }
