@@ -1,4 +1,4 @@
-# 🔬 EasyXASCalc
+# 🔬 XASprep
 
 <div align="center">
 
@@ -26,7 +26,7 @@
 
 ### 🌐 Web Application (Recommended)
 
-**👉 [Launch EasyXASCalc](https://easyxascalc.onrender.com/)**
+**👉 [Launch XASprep](https://easyxascalc.onrender.com/)**
 
 No installation required! Just open the link and start calculating.
 
