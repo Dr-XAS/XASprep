@@ -361,7 +361,6 @@ function App() {
             <p className="xas-project-status" role="status"><i className={statusTone} aria-hidden="true" />{resultStatus}</p>
           </div>
           <div className="xas-results-notices" aria-live="polite">
-            {isCalculating && <div className="xas-notice info">Calculating the requested edges…{calculation && ' Previous results remain visible below.'}</div>}
             {stale && <div className="xas-notice warning"><InfoAlertIcon size={16} aria-hidden="true" /><span>Inputs have changed. These results use the previous configuration. Calculate again to update.</span></div>}
             {error && calculation && <div className="xas-notice error">Calculation needs attention. Previous results are shown below.</div>}
           </div>
@@ -421,7 +420,7 @@ function App() {
                         <td className="summary-edge">All edges <span className="summary-muted">one loading</span></td>
                         <td>
                           {suggestedAbsorbers(calculation.shared).map(c => <div key={c.compound}><strong>{toInputUnit(c.suggested_area_density).toFixed(1)}</strong> {inputUnitLabel} {c.compound}</div>)}
-                          <div className="summary-muted">
+                          <div className="summary-muted summary-shared-line">
                             <span className="summary-shared-edges">{calculation.shared.edges.map(edge => {
                               const off = edge.edge_jump < 0.3 || edge.edge_jump > 3.5;
                               return <span key={`${edge.element}-${edge.edge}`} className={off ? 'is-warning' : undefined}>{edge.element} {edge.edge} <strong>{edge.edge_jump.toFixed(2)}</strong></span>;
