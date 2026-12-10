@@ -28,25 +28,19 @@ export const EdgeIcon = props => (
   </Base>
 );
 
-// A pellet seen face on, with its diameter measured across it.
-export const PelletIcon = props => (
-  <Base {...props}>
-    <circle cx="12" cy="12" r="8.5" />
-    <path d="M6.5 12h11" />
-    <path d="m8.3 10.2-1.8 1.8 1.8 1.8M15.7 10.2l1.8 1.8-1.8 1.8" />
-  </Base>
+// Geometry and composition are Phosphor Light icons (circle-dashed, test-tube),
+// Copyright (c) 2023 Phosphor Icons, MIT licence, https://github.com/phosphor-icons/core.
+const Phosphor = ({ size = 16, className = '', d, ...rest }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 256 256" fill="currentColor" className={`xi ${className}`.trim()} focusable="false" {...rest}>
+    <path d={d} />
+  </svg>
 );
 
-// A flask with its contents: what the sample is made of.
-export const FlaskIcon = props => (
-  <Base {...props}>
-    <path d="M9 3.5h6" />
-    <path d="M10 3.5v5.3l-5.2 8.6A2.1 2.1 0 0 0 6.6 20.5h10.8a2.1 2.1 0 0 0 1.8-3.1L14 8.8V3.5" />
-    <path d="M7.2 14.5h9.6" />
-    <circle cx="10.5" cy="17.4" r="0.9" />
-    <circle cx="13.8" cy="16.6" r="0.6" />
-  </Base>
-);
+// eslint-disable-next-line no-unused-vars
+export const PelletIcon = ({ strokeWidth, ...props }) => <Phosphor {...props} d="M98.19,36.54a6,6,0,0,1,4.3-7.31,102.12,102.12,0,0,1,51,0,6,6,0,0,1-3,11.62,90,90,0,0,0-45,0A6,6,0,0,1,98.19,36.54Zm-43,20A102.07,102.07,0,0,0,29.7,100.7a6,6,0,0,0,4.19,7.38,5.88,5.88,0,0,0,1.6.22,6,6,0,0,0,5.78-4.4A90,90,0,0,1,63.78,65a6,6,0,1,0-8.56-8.41ZM41.28,152.09a6,6,0,1,0-11.56,3.2,102,102,0,0,0,25.49,44.18,6,6,0,0,0,8.55-8.41A90.11,90.11,0,0,1,41.28,152.09Zm109.21,63.06a90,90,0,0,1-45,0,6,6,0,1,0-3,11.62,102.16,102.16,0,0,0,51,0,6,6,0,0,0-3-11.62Zm71.62-67.23a6,6,0,0,0-7.38,4.18,90,90,0,0,1-22.51,39,6,6,0,1,0,8.56,8.41A102.12,102.12,0,0,0,226.3,155.3,6,6,0,0,0,222.11,147.92Zm-7.39-44a6,6,0,0,0,5.78,4.4,5.88,5.88,0,0,0,1.6-.22,6,6,0,0,0,4.18-7.38,102,102,0,0,0-25.49-44.18,6,6,0,0,0-8.55,8.41A90.05,90.05,0,0,1,214.72,103.91Z" />;
+
+// eslint-disable-next-line no-unused-vars
+export const FlaskIcon = ({ strokeWidth, ...props }) => <Phosphor {...props} d="M236.24,87.76l-60-60a6,6,0,0,0-8.48,0L38.53,157A42.77,42.77,0,1,0,99,217.47L211.24,105.24l22.66-7.55a6,6,0,0,0,2.34-9.93ZM90.53,209A30.77,30.77,0,1,1,47,165.47l29.13-29.12c8.84-3.14,22.84-4.56,41.08,5,12.28,6.41,23.13,8.66,32.27,8.71ZM206.1,94.31a6,6,0,0,0-2.34,1.45l-39.9,39.89c-8.84,3.14-22.84,4.56-41.08-5C110.5,124.27,99.65,122,90.51,122L172,40.49l48.89,48.89Z" />;
 
 // A beam going into the sample whole and leaving it thinned.
 export const BeamIcon = props => (
