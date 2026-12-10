@@ -181,7 +181,10 @@ html[data-theme="dark"] { --xas-field-bg: hsl(240 4% 14%); }
 .xas-results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); align-items: start; gap: 12px; }
 .xas-results-heading h2 { font-size: var(--text-section); }
 .results-context { display: flex; flex-wrap: wrap; gap: 2px 12px; min-width: 0; color: var(--ath-muted); font-size: var(--text-label); overflow-wrap: anywhere; }
-.xas-results-notices { display: flex; flex-direction: column; gap: 8px; }
+/* Notices float over the page instead of joining the flow, so a calculation or
+   an edit never pushes the cards and plots down. */
+.xas-results-notices { position: fixed; right: 20px; bottom: 44px; z-index: 40; display: flex; flex-direction: column; gap: 8px; width: min(420px, calc(100vw - 40px)); pointer-events: none; }
+.xas-results-notices .xas-notice { pointer-events: auto; box-shadow: 0 8px 24px rgb(24 24 27 / 12%); }
 .xas-results-notices:empty { display: none; }
 .xas-results-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: clamp(225px, 42vh, 400px); padding: 24px 16px; border: 1px dashed var(--ath-primary-line); border-radius: 12px; background: var(--ath-surface); text-align: center; }
 .xas-results-empty-icon { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 4px; color: var(--ath-muted); }
@@ -201,7 +204,13 @@ html[data-theme="dark"] { --xas-field-bg: hsl(240 4% 14%); }
 .summary-badge { display: inline-flex; padding: 1px 8px; border: 1px solid; border-radius: 999px; font-size: var(--text-caption); font-weight: 600; }
 .summary-badge.ok { border-color: var(--ath-success-line); background: var(--ath-success-bg); color: var(--ath-success-ink); }
 .summary-badge.warn { border-color: var(--ath-warning-line); background: var(--ath-warning-bg); color: var(--ath-warning-ink); }
-.xas-app .summary-apply { min-height: 24px; padding: 1px 10px; font-size: var(--text-label); }
+.xas-app .summary-apply { min-height: 26px; padding: 2px 12px; border-color: transparent; border-radius: 6px; font-size: var(--text-label); }
+.xas-app .summary-apply.xas-button { background: var(--ath-primary-soft); color: var(--ath-primary); }
+.xas-app .summary-apply.xas-button:hover:not(:disabled) { border-color: transparent; background: var(--ath-primary-line); color: var(--ath-primary); }
+/* Amounts and the all-edges line wrap inside their cell rather than running under the Apply button. */
+.loading-panel .summary-table td:nth-child(2) { white-space: normal; }
+.summary-shared-line { margin-top: 2px; }
+.loading-panel .summary-table td:nth-child(2) > div:not(.summary-muted) { white-space: nowrap; }
 /* The one loading that serves every edge at once, set apart from the per-edge rows. */
 .summary-panel .summary-scroll { padding: 0 8px 6px; }
 .xas-summary-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 12px; align-items: stretch; }
@@ -217,7 +226,7 @@ html[data-theme="dark"] { --xas-field-bg: hsl(240 4% 14%); }
 .summary-shared td { padding-top: 10px; padding-bottom: 10px; background: var(--ath-primary-soft); }
 .summary-shared-edges { display: inline-flex; flex-wrap: wrap; gap: 2px 12px; margin-right: 10px; }
 .summary-shared-edges .is-warning { color: var(--ath-warning-ink); }
-.xas-app .summary-apply.xas-primary { border-radius: 5px; }
+.xas-app .summary-apply.xas-primary { border-color: transparent; }
 
 /* Status bar */
 .xas-status { display: flex; flex: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; min-height: 33px; padding: 4px 18px; background: var(--ath-canvas); color: var(--ath-muted); font-size: var(--text-caption); }
@@ -275,3 +284,5 @@ html[data-theme="dark"] { --xas-field-bg: hsl(240 4% 14%); }
   .xas-app .xas-primary { border-color: ButtonText; background: ButtonFace; color: ButtonText; }
 }
 .xi { flex: none; display: inline-block; vertical-align: middle; }
+.loading-panel .summary-table :where(th, td) { padding-left: 10px; padding-right: 10px; }
+.summary-shared .summary-edge .summary-muted { display: block; }
