@@ -4,15 +4,15 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  padding: 4px 10px;
-  border-bottom: 1px solid var(--ath-line);
+  gap: 8px 16px;
+  padding: 6px 14px 2px;
   background: var(--ath-surface);
 }
-.absorption-metrics { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-.absorption-metric { display: flex; align-items: baseline; gap: 6px; }
-.absorption-metric dt { color: var(--ath-muted); font-size: var(--text-label); }
-.absorption-metric dd { display: inline-flex; align-items: center; gap: 4px; color: var(--ath-ink); font-size: var(--text-body); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* The two numbers in a small grey box, as in the original EasyXASCalc. */
+.absorption-metrics { display: flex; flex-wrap: wrap; gap: 4px 22px; padding: 6px 12px; border-radius: 8px; background: var(--ath-canvas); }
+.absorption-metric { display: flex; flex-direction: column; gap: 0; }
+.absorption-metric dt { color: var(--ath-muted); font-size: var(--text-caption); }
+.absorption-metric dd { display: inline-flex; align-items: center; gap: 4px; color: var(--ath-primary); font-size: var(--text-section); font-weight: 600; font-variant-numeric: tabular-nums; }
 .absorption-metric.is-warning dd { color: var(--ath-warning-ink); }
 .absorption-metric dd svg { align-self: center; }
 .absorption-composition { flex: 1 1 180px; min-width: 0; overflow-x: auto; color: var(--ath-ink); font-size: var(--text-caption); }
@@ -30,7 +30,7 @@
   font-size: var(--text-label);
 }
 .absorption-plot { width: 100%; min-width: 0; padding: 2px 4px 0; background: var(--ath-surface); }
-html[data-theme="dark"] .absorption-plot { background: #17171c; }
+html[data-theme="dark"] .absorption-plot { background: #09090b; }
 .absorption-plot-placeholder { display: grid; place-items: center; height: 100%; color: var(--ath-muted); font-size: var(--text-body); }
 .absorption-viewer-error {
   margin: 12px;

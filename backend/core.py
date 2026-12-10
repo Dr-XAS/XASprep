@@ -280,3 +280,74 @@ class MaterialAbs:
             ))
         
         return fig
+
+
+def shared_suggest(edges, jump_target=1.0, abs_limit=4.0):
+    """One loading for every edge at once: scale every compound that holds any
+    of the edge elements by one common factor s, keep the others as entered,
+    and pick s so the worst edge jump is as close to jump_target as it can be
+    (on a log scale, so 0.5 and 2.0 are equally far from 1.0) while no edge
+    goes over abs_limit. edges holds (MaterialAbs, per-compound absorption
+    curves) pairs, the curves taken right after that edge's abs_calc(): every
+    MaterialAbs writes its curves into the same compound dicts, so by now they
+    hold only the last edge's. Returns None when fewer than two edges are given or no compound holds any
+    edge element."""
+    if len(edges) < 2:
+        return None
+    infos = edges[0][0].compounds_info
+    zs = {xrl.SymbolToAtomicNumber(m.element) for m, _ in edges}
+    roles = []
+    for info in infos:
+        try:
+            elements = set(xrl.CompoundParser(info["compound"])["Elements"])
+        except Exception:
+            elements = set()
+        roles.append("absorber" if elements & zs else "matrix")
+    if "absorber" not in roles:
+        return None
+
+    parts = []
+    for mat, curves in edges:
+        mask = mat.jump_mask
+        zero = np.zeros_like(mat.energy[mask])
+        A = sum((curve[mask] for curve, r in zip(curves, roles) if r == "absorber"), zero)
+        M = sum((curve[mask] for curve, r in zip(curves, roles) if r == "matrix"), zero)
+        parts.append((mat, A, M))
+
+    # Absorption is linear in each compound's area density, so every edge is
+    # s*A + M; a log grid over four decades is fine enough for a sample recipe.
+    scales = np.geomspace(1e-2, 1e2, 4001)
+    best = None
+    for s in scales:
+        totals = [s * A + M for _, A, M in parts]
+        jumps = [float(t.max() - t.min()) for t in totals]
+        maxes = [float(t.max()) for t in totals]
+        if max(maxes) > abs_limit:
+            break  # every edge only absorbs more as s grows
+        if min(jumps) <= 0:
+            continue
+        miss = max(abs(np.log(j / jump_target)) for j in jumps)
+        if best is None or miss < best[0]:
+            best = (miss, float(s), jumps, maxes)
+    if best is None:
+        return None
+    _, s, jumps, maxes = best
+
+    compounds = []
+    for info, r in zip(infos, roles):
+        current = float(info["area_density"])
+        compounds.append({
+            "compound": info["compound"],
+            "role": r,
+            "area_density": current,
+            "suggested_area_density": current * s if r == "absorber" else None,
+        })
+    return {
+        "jump_target": jump_target,
+        "abs_limit": abs_limit,
+        "absorber_scale": s,
+        "matrix_scale": None,
+        "compounds": compounds,
+        "edges": [{"element": m.element, "edge": m.edge, "edge_jump": j, "abs_max": x}
+                  for (m, _, _), j, x in zip(parts, jumps, maxes)],
+    }

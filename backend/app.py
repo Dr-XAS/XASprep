@@ -1,5 +1,5 @@
 from flask import Flask, request, jsonify
-from core import MaterialAbs
+from core import MaterialAbs, shared_suggest
 import xraylib as xrl
 import json
 import logging
@@ -132,7 +132,8 @@ def calculate():
         abs_limit = finite_number(data, 'abs_limit', 4.0, positive=True)
 
         results = []
-        
+        mats = []
+
         for edge_cfg in edges:
             element = edge_cfg.get('element')
             edge_type = edge_cfg.get('edge_type')
@@ -166,6 +167,7 @@ def calculate():
                     "compound_latex": getattr(mat, 'compound_name_all_latex', ""),
                     "suggestion": suggestion
                 })
+                mats.append((mat, [info["abs"].copy() for info in mat.compounds_info]))
             except Exception as e:
                 logging.error(f"Error calculating {element} {edge_type}: {e}")
                 results.append({
@@ -174,7 +176,13 @@ def calculate():
                     "error": str(e)
                 })
 
-        return jsonify({"results": results})
+        # One recipe that serves every edge, beside the per-edge ones.
+        try:
+            shared = shared_suggest(mats, jump_target=jump_target, abs_limit=abs_limit)
+        except Exception as e:
+            logging.warning(f"shared suggestion failed: {e}")
+            shared = None
+        return jsonify({"results": results, "shared_suggestion": shared})
 
     except BadInput as e:
         return jsonify({"error": str(e)}), 400

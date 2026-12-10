@@ -54,44 +54,20 @@ html[data-theme="dark"] .xas-logo .xas-logo-dark { display: block; }
 /* Workspace: settings column, a draggable splitter, then results. The
    column width is --xas-sidebar, set from the page, capped so results keep room. */
 .xas-workspace { display: grid; flex: 1 0 auto; grid-template-columns: minmax(0, 1fr); }
-.xas-parameters { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--ath-surface); }
+.xas-parameters { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .xas-splitter { display: none; }
-.xas-param-fields { display: flex; flex: 1 1 auto; flex-direction: column; gap: 8px; min-height: 0; padding: 10px; overflow: auto; }
-.xas-param-section { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 8px 10px 10px; overflow: hidden; border: 1px solid var(--tint-line); border-radius: 8px; background: linear-gradient(160deg, var(--tint-bg), var(--ath-surface) 75%); }
-/* Each card is capped with the Dr.XAS plum-to-coral gradient. */
-.xas-param-section::before, .viewer-panel::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--ath-brand-gradient); opacity: 0.85; }
-.xas-section-heading { display: flex; align-items: center; gap: 8px; min-height: 28px; color: var(--ath-ink); font-size: var(--text-body); font-weight: 600; }
-.xas-section-icon { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--tint-fill); color: var(--xas-on-brand); }
-.xas-section-heading small { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--tint-chip); color: var(--tint-ink); font-size: var(--text-caption); font-weight: 600; text-align: center; }
-
-/* Tints drawn from the three stops of the Dr.XAS brand gradient (plum, rose,
-   coral) tell the parts of the page apart. Each names a background, a line, a
-   chip, an ink and a fill; a block picks one with a tint-* class. */
-:root {
-  --tint-plum-bg: hsl(285 60% 97.5%); --tint-plum-line: hsl(285 40% 89%); --tint-plum-chip: hsl(285 55% 93%); --tint-plum-ink: hsl(282 65% 32%);
-  --tint-plum-fill: linear-gradient(135deg, #581477, #7f1f80);
-  --tint-rose-bg: hsl(320 70% 97.5%); --tint-rose-line: hsl(320 45% 89%); --tint-rose-chip: hsl(320 65% 93%); --tint-rose-ink: hsl(320 62% 36%);
-  --tint-rose-fill: linear-gradient(135deg, #8a2482, #ab2c83);
-  --tint-coral-bg: hsl(4 90% 97.5%); --tint-coral-line: hsl(4 70% 89%); --tint-coral-chip: hsl(4 85% 93%); --tint-coral-ink: hsl(354 60% 40%);
-  --tint-coral-fill: linear-gradient(135deg, #c8407a, #e8565f);
-  --xas-on-brand: #fff;
-  --xas-cta: linear-gradient(100deg, #581477, #ab2c83);
-  --xas-cta-hover: linear-gradient(100deg, #4a106a, #951f73);
-}
-html[data-theme="dark"] {
-  --tint-plum-bg: hsl(285 25% 11%); --tint-plum-line: hsl(285 22% 22%); --tint-plum-chip: hsl(285 30% 20%); --tint-plum-ink: hsl(285 75% 82%);
-  --tint-plum-fill: linear-gradient(135deg, #b77ae0, #c084e8);
-  --tint-rose-bg: hsl(320 25% 11%); --tint-rose-line: hsl(320 22% 22%); --tint-rose-chip: hsl(320 30% 20%); --tint-rose-ink: hsl(325 75% 80%);
-  --tint-rose-fill: linear-gradient(135deg, #d070b8, #e26ca7);
-  --tint-coral-bg: hsl(4 25% 11%); --tint-coral-line: hsl(4 22% 22%); --tint-coral-chip: hsl(4 30% 20%); --tint-coral-ink: hsl(5 90% 80%);
-  --tint-coral-fill: linear-gradient(135deg, #f07a9a, #ff8b80);
-  --xas-on-brand: hsl(240 10% 8%);
-  --xas-cta: linear-gradient(100deg, #c084e8, #e26ca7);
-  --xas-cta-hover: linear-gradient(100deg, #cd99ee, #ea85b6);
-}
-.tint-plum, .summary-panel, .absorption-viewer.tone-2 { --tint-bg: var(--tint-plum-bg); --tint-line: var(--tint-plum-line); --tint-chip: var(--tint-plum-chip); --tint-ink: var(--tint-plum-ink); --tint-fill: var(--tint-plum-fill); }
-.tint-rose, .absorption-viewer.tone-0 { --tint-bg: var(--tint-rose-bg); --tint-line: var(--tint-rose-line); --tint-chip: var(--tint-rose-chip); --tint-ink: var(--tint-rose-ink); --tint-fill: var(--tint-rose-fill); }
-.tint-coral, .absorption-viewer.tone-1 { --tint-bg: var(--tint-coral-bg); --tint-line: var(--tint-coral-line); --tint-chip: var(--tint-coral-chip); --tint-ink: var(--tint-coral-ink); --tint-fill: var(--tint-coral-fill); }
+.xas-param-fields { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; padding: 4px 14px 14px; overflow: auto; }
+/* Cards as in the original EasyXASCalc: white on the cream canvas, no
+   outline, a soft shadow, and a heading with its icon and + over a hairline. */
+:root { --xas-card-shadow: 0 2px 6px rgb(24 24 27 / 4%), 0 8px 24px rgb(24 24 27 / 6%); }
+html[data-theme="dark"] { --xas-card-shadow: none; }
+.xas-param-section { display: flex; flex-direction: column; gap: 10px; padding: 4px 16px 16px; border-radius: 12px; background: var(--ath-surface); box-shadow: var(--xas-card-shadow); }
+.xas-section-head { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 2px; border-bottom: 1px solid var(--ath-line); }
+.xas-section-heading { display: flex; flex: 1 1 auto; align-items: center; gap: 9px; color: var(--ath-ink); font-size: var(--text-section); font-weight: 600; }
+/* A touch of the brand: each heading icon sits on a soft violet chip. */
+.xas-section-icon { display: grid; flex: none; place-items: center; width: 20px; height: 20px; color: var(--ath-ink); }
+.xas-app .xas-section-add { color: var(--ath-ink); }
+.xas-app .xas-section-add:hover:not(:disabled) { background: var(--ath-surface-muted); color: var(--ath-ink); }
 
 /* Fields and controls */
 .xas-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -101,14 +77,20 @@ html[data-theme="dark"] {
   min-width: 0;
   min-height: var(--ath-control-height);
   padding: 5px 8px;
-  border: 1px solid var(--ath-line-strong);
-  border-radius: 4px;
-  background: var(--ath-surface);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--xas-field-bg);
   color: var(--ath-ink);
   font-size: var(--text-input);
   line-height: var(--leading-control);
 }
 .xas-app input[type="number"] { font-variant-numeric: tabular-nums; }
+/* Fields are soft filled wells rather than outlined boxes; the outline only
+   appears on hover and focus. */
+:root { --xas-field-bg: hsl(240 6% 96%); }
+html[data-theme="dark"] { --xas-field-bg: hsl(240 4% 14%); }
+.xas-app :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select):hover { border-color: var(--ath-line-strong); }
+.xas-app :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select):focus { border-color: var(--ath-primary-line); background: var(--ath-surface); outline: none; box-shadow: 0 0 0 3px var(--ath-primary-soft); }
 .xas-app input::placeholder { color: var(--ath-muted); }
 .xas-app :where(input, select)[aria-invalid="true"] { border-color: var(--ath-error-line); background: var(--ath-error-bg); }
 .xas-app input[type="checkbox"] { accent-color: var(--ath-primary); }
@@ -132,7 +114,6 @@ html[data-theme="dark"] {
   line-height: var(--leading-control);
   white-space: nowrap;
 }
-.xas-param-section > .xas-add { align-self: flex-start; min-height: 26px; padding: 2px 8px; border-style: dashed; background: transparent; color: var(--tint-ink, var(--ath-ink)); font-size: var(--text-label); }
 .xas-app .xas-button:hover:not(:disabled) { background: var(--ath-surface-muted); }
 .xas-app :is(.xas-button, .xas-primary):disabled { opacity: 0.45; }
 .xas-app .xas-primary {
@@ -153,10 +134,10 @@ html[data-theme="dark"] {
 .xas-app .xas-link-button { padding: 0; border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 
 /* Choices that stay selected: the calculation mode and the diameter presets. */
-.xas-segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border: 1px solid var(--ath-line); border-radius: 7px; background: var(--ath-surface-muted); }
+.xas-segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: 8px; background: var(--ath-surface-muted); }
 .xas-app .xas-segmented button,
 .xas-app .xas-chip { min-height: 28px; padding: 3px 10px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--ath-muted); font-size: var(--text-body); font-weight: 500; white-space: nowrap; }
-.xas-app .xas-chip { border-color: var(--ath-line); background: var(--ath-surface); font-size: var(--text-label); }
+.xas-app .xas-chip { border-color: transparent; background: var(--ath-surface-muted); font-size: var(--text-label); }
 .xas-app :is(.xas-segmented button, .xas-chip):hover:not([aria-pressed="true"]) { color: var(--ath-ink); }
 .xas-app :is(.xas-segmented button, .xas-chip)[aria-pressed="true"] { border-color: var(--ath-primary-line); background: var(--ath-primary-soft); color: var(--ath-primary); font-weight: 600; }
 
@@ -164,19 +145,15 @@ html[data-theme="dark"] {
 .diameter-presets { display: flex; flex-wrap: wrap; gap: 4px; }
 .sample-list, .edge-list { display: flex; flex-direction: column; gap: 6px; }
 .sample-row { display: grid; grid-template-columns: 18px minmax(0, 1.7fr) minmax(0, 1fr) 28px; align-items: end; gap: 6px; }
-.row-number { display: grid; place-items: center; width: 18px; height: var(--ath-control-height); color: var(--tint-ink, var(--ath-muted)); font-size: var(--text-caption); font-weight: 700; font-variant-numeric: tabular-nums; }
+.row-number { display: grid; place-items: center; width: 18px; height: var(--ath-control-height); color: var(--ath-muted); font-size: var(--text-caption); font-weight: 700; font-variant-numeric: tabular-nums; }
 .edge-range { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 6px; }
 .edge-range.is-auto { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .edge-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 28px; align-items: center; gap: 6px; }
 .xas-param-section .xas-notice { padding: 6px 10px; font-size: var(--text-label); }
 
 /* The Calculate bar at the top of the settings column. */
-.xas-apply { display: flex; flex: none; flex-direction: column; gap: 8px; padding: 12px 10px 10px; border-bottom: 1px solid var(--ath-line); background: var(--ath-surface); }
-.xas-app .calculate-button { width: 100%; min-height: 38px; padding: 8px 12px; font-size: var(--text-section); }
-/* The one call to action wears the brand gradient's plum-to-rose half, dark
-   enough for white text (light) or near-black text (dark). */
-.xas-app .xas-primary.calculate-button { border: 0; background: var(--xas-cta); color: var(--xas-on-brand); box-shadow: 0 1px 2px rgb(88 20 119 / 25%); }
-.xas-app .xas-primary.calculate-button:hover:not(:disabled) { background: var(--xas-cta-hover); }
+.xas-apply { display: flex; flex: none; flex-direction: column; gap: 8px; padding: 14px 14px 10px; }
+.xas-app .calculate-button { width: 100%; min-height: 40px; padding: 8px 12px; border-radius: 8px; font-size: var(--text-section); }
 .xas-apply-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
 .xas-check { display: inline-flex; align-items: center; gap: 7px; color: var(--ath-ink); font-size: var(--text-label); cursor: pointer; }
 .xas-check input { width: 14px; height: 14px; margin: 0; }
@@ -191,7 +168,7 @@ html[data-theme="dark"] {
 .xas-notice.error { border-color: var(--ath-error-line); background: var(--ath-error-bg); color: var(--ath-error-ink); }
 
 /* Results */
-.xas-center { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px 14px; }
+.xas-center { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 14px 16px; }
 .xas-center > * { flex: none; }
 .xas-center:focus { outline: none; }
 .xas-results-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 14px; }
@@ -201,21 +178,21 @@ html[data-theme="dark"] {
 .xas-project-status i.is-error { background: var(--ath-error-ink); }
 .xas-project-status i.is-stale { background: var(--ath-warning-ink); }
 /* Edge cards side by side, as many as the width allows. */
-.xas-results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); align-items: start; gap: 10px; }
+.xas-results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); align-items: start; gap: 12px; }
 .xas-results-heading h2 { font-size: var(--text-section); }
 .results-context { display: flex; flex-wrap: wrap; gap: 2px 12px; min-width: 0; color: var(--ath-muted); font-size: var(--text-label); overflow-wrap: anywhere; }
 .xas-results-notices { display: flex; flex-direction: column; gap: 8px; }
 .xas-results-notices:empty { display: none; }
 .xas-results-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: clamp(225px, 42vh, 400px); padding: 24px 16px; border: 1px dashed var(--ath-primary-line); border-radius: 12px; background: var(--ath-surface); text-align: center; }
-.xas-results-empty-icon { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 4px; border-radius: 14px; background: var(--ath-primary-soft); color: var(--ath-primary); }
+.xas-results-empty-icon { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 4px; color: var(--ath-muted); }
 .xas-results-empty h3 { font-size: clamp(20px, 2vw, 26px); }
 .xas-results-empty p { max-width: 42ch; color: var(--ath-muted); }
 
 .summary-scroll { position: relative; overflow-x: auto; }
-.summary-table { width: 100%; border-collapse: collapse; font-size: var(--text-body); }
-.summary-table :where(th, td) { padding: 5px 10px; border-bottom: 1px solid var(--ath-line); text-align: left; vertical-align: middle; white-space: nowrap; }
+.summary-table { width: 100%; border-collapse: separate; border-spacing: 0 3px; font-size: var(--text-body); }
+.summary-table :where(th, td) { padding: 6px 14px; text-align: left; vertical-align: middle; white-space: nowrap; }
 .summary-table tbody tr:last-child td { border-bottom: 0; }
-.summary-table th { background: var(--ath-canvas); color: var(--ath-muted); font-size: var(--text-caption); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+.summary-table th { padding-top: 2px; background: transparent; color: var(--ath-muted); font-size: var(--text-caption); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
 .summary-edge { font-weight: 600; }
 .summary-number { font-variant-numeric: tabular-nums; }
 .summary-number.is-warning { color: var(--ath-warning-ink); font-weight: 600; }
@@ -225,9 +202,25 @@ html[data-theme="dark"] {
 .summary-badge.ok { border-color: var(--ath-success-line); background: var(--ath-success-bg); color: var(--ath-success-ink); }
 .summary-badge.warn { border-color: var(--ath-warning-line); background: var(--ath-warning-bg); color: var(--ath-warning-ink); }
 .xas-app .summary-apply { min-height: 24px; padding: 1px 10px; font-size: var(--text-label); }
+/* The one loading that serves every edge at once, set apart from the per-edge rows. */
+.summary-panel .summary-scroll { padding: 0 8px 6px; }
+.xas-summary-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 12px; align-items: stretch; }
+.xas-summary-row > .summary-panel { height: 100%; }
+/* One row height in both cards, so each edge sits on the same line side by side. */
+.summary-table tbody td { height: 40px; padding-top: 0; padding-bottom: 0; }
+.summary-table tbody tr.is-ok td { background: var(--ath-success-bg); }
+.summary-table tbody tr.is-warn td { background: var(--ath-warning-bg); }
+.summary-table tbody tr.is-error td { background: var(--ath-error-bg, var(--ath-warning-bg)); }
+.summary-table tbody tr:is(.is-ok, .is-warn, .is-error) td:first-child { border-radius: 6px 0 0 6px; }
+.summary-table tbody tr:is(.is-ok, .is-warn, .is-error) td:last-child { border-radius: 0 6px 6px 0; }
+.summary-action { text-align: right !important; width: 1%; }
+.summary-shared td { padding-top: 10px; padding-bottom: 10px; background: var(--ath-primary-soft); }
+.summary-shared-edges { display: inline-flex; flex-wrap: wrap; gap: 2px 12px; margin-right: 10px; }
+.summary-shared-edges .is-warning { color: var(--ath-warning-ink); }
+.xas-app .summary-apply.xas-primary { border-radius: 5px; }
 
 /* Status bar */
-.xas-status { display: flex; flex: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; min-height: 33px; padding: 4px 18px; border-top: 1px solid var(--ath-line); background: var(--ath-surface-muted); color: var(--ath-muted); font-size: var(--text-caption); }
+.xas-status { display: flex; flex: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; min-height: 33px; padding: 4px 18px; background: var(--ath-canvas); color: var(--ath-muted); font-size: var(--text-caption); }
 .xas-status-links { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
 .xas-status-links a { display: inline-flex; color: var(--ath-muted); }
 .xas-status-links a:hover { color: var(--ath-ink); }
@@ -248,8 +241,8 @@ html[data-theme="dark"] {
   .xas-workspace { flex: 1 1 auto; grid-template-columns: min(var(--xas-sidebar, 360px), 55%) 7px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; }
   .xas-center { overflow-y: auto; }
   /* A hairline with a wider grab area; it lights up while dragged or focused. */
-  .xas-splitter { position: relative; display: block; background: var(--ath-surface); cursor: col-resize; touch-action: none; user-select: none; }
-  .xas-splitter::before { content: ""; position: absolute; inset: 0 3px; background: var(--ath-line); transition: background 120ms ease, inset 120ms ease; }
+  .xas-splitter { position: relative; display: block; background: transparent; cursor: col-resize; touch-action: none; user-select: none; }
+  .xas-splitter::before { content: ""; position: absolute; inset: 0 3px; background: transparent; transition: background 120ms ease, inset 120ms ease; }
   .xas-splitter::after { content: ""; position: absolute; top: 50%; left: 1px; width: 5px; height: 32px; border-radius: 3px; background: var(--ath-line-strong); transform: translateY(-50%); }
   .xas-splitter:hover::before, .xas-splitter:focus-visible::before, .xas-splitter[data-resizing]::before { inset: 0 2px; background: var(--ath-primary); }
   .xas-splitter:hover::after, .xas-splitter:focus-visible::after, .xas-splitter[data-resizing]::after { background: var(--ath-primary); }
@@ -263,7 +256,6 @@ html[data-theme="dark"] {
 }
 @media (max-width: 899px) {
   .xas-workspace { grid-template-columns: minmax(0, 1fr); }
-  .xas-parameters { border-bottom: 1px solid var(--ath-line); }
   .xas-center { padding: 12px; }
 }
 @media (max-width: 620px) {
@@ -282,3 +274,4 @@ html[data-theme="dark"] {
   .xas-brand-accent { background: none; color: CanvasText; }
   .xas-app .xas-primary { border-color: ButtonText; background: ButtonFace; color: ButtonText; }
 }
+.xi { flex: none; display: inline-block; vertical-align: middle; }

@@ -7,7 +7,7 @@ export const PLOT_FONT = 'Figtree, "Avenir Next", Avenir, "Helvetica Neue", Helv
 // The same plot colours as the spectrum viewers in XAScraft and the Dr.XAS workbench.
 const themes = {
   light: { canvas: '#ffffff', text: '#444444', muted: '#444444', grid: '#edf0ed', zero: '#d8ded8', line: '#bdc8c0', hover: null, accent: '#6b26d9' },
-  dark: { canvas: '#17171c', text: '#fafafa', muted: '#a1a1aa', grid: '#313032', zero: '#52525b', line: '#52525b', hover: '#27272a', accent: '#a78bfa' },
+  dark: { canvas: '#09090b', text: '#fafafa', muted: '#a1a1aa', grid: '#313032', zero: '#52525b', line: '#52525b', hover: '#27272a', accent: '#a78bfa' },
 };
 
 // XASprep draws its curves in the Dr.XAS brand gradient's colours, as its cards

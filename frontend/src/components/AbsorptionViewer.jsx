@@ -1,5 +1,5 @@
 import { lazy, Suspense, useId, useMemo, useRef, useState } from 'react';
-import { Activity, AlertTriangle, Download, List, RotateCcw } from 'lucide-react';
+import { EdgeIcon, AlertIcon, DownloadIcon, LegendIcon, ResetIcon } from './icons';
 import { BlockMath } from 'react-katex';
 import ViewerPanel from './ViewerPanel';
 import { absorptionWarnings, createAbsorptionPlot, formatMetric } from '../lib/absorption-viewer';
@@ -15,7 +15,7 @@ const MAX_HEIGHT = 800;
 // ViewerDisplayControls and ResizablePlotCard in xraylarch-web
 // 5abaf8c784cd5f056ab783f9556d35a0937b7056. Host-owned controls intentionally
 // expose only the attenuation data provided by XASprep.
-export default function AbsorptionViewer({ result, theme = 'light', revision, tone = 0 }) {
+export default function AbsorptionViewer({ result, theme = 'light', revision }) {
   const id = useId();
   const plotRef = useRef(null);
   const dragRef = useRef(null);
@@ -79,37 +79,37 @@ export default function AbsorptionViewer({ result, theme = 'light', revision, to
   const actions = <>
     {plot && <button type="button" className="viewer-icon-button" aria-pressed={showLegend} onClick={() => setShowLegend(value => !value)}
       aria-label={`${showLegend ? 'Hide' : 'Show'} the ${title} legend`} title={showLegend ? 'Hide legend' : 'Show legend'}>
-      <List size={15} aria-hidden="true" />
+      <LegendIcon size={15} aria-hidden="true" />
     </button>}
     {plot && <button type="button" className="viewer-icon-button" onClick={() => setViewRevision(value => value + 1)}
       aria-label={`Reset the ${title} zoom`} title="Reset zoom">
-      <RotateCcw size={14} aria-hidden="true" />
+      <ResetIcon size={14} aria-hidden="true" />
     </button>}
     <button type="button" className="viewer-icon-button" onClick={downloadImage} disabled={!canExport}
       aria-label={`Download the ${title} plot as a PNG image`} title={exporting ? 'Exporting…' : 'Download the current plot as a PNG image'}>
-      <Download size={15} aria-hidden="true" />
+      <DownloadIcon size={15} aria-hidden="true" />
     </button>
   </>;
 
   return (
-    <ViewerPanel className={`absorption-viewer tone-${tone}`} title={title} label={`${title} calculation result`} icon={Activity}
+    <ViewerPanel className="absorption-viewer" title={title} label={`${title} calculation result`} icon={EdgeIcon}
       detail={Number.isFinite(result.edge_value) ? `${formatMetric(result.edge_value, 0)} eV` : null} actions={actions}>
       {result.error ? <div className="absorption-viewer-error" role="alert">{result.error}</div> : <>
         <div className="absorption-context">
           <dl className="absorption-metrics">
             <div className={warnings.edgeJump ? 'absorption-metric is-warning' : 'absorption-metric'} title="Target edge jump: about 1.0. Warning below 0.3 or above 3.5.">
               <dt>Edge jump</dt>
-              <dd>{warnings.edgeJump && <AlertTriangle size={13} aria-label="Outside suggested range" />}{formatMetric(result.edge_jump)}</dd>
+              <dd>{warnings.edgeJump && <AlertIcon size={13} aria-label="Outside suggested range" />}{formatMetric(result.edge_jump)}</dd>
             </div>
             <div className={warnings.maxAbsorption ? 'absorption-metric is-warning' : 'absorption-metric'} title="Total absorption should ideally stay below 4.0.">
               <dt>Max absorption</dt>
-              <dd>{warnings.maxAbsorption && <AlertTriangle size={13} aria-label="Above suggested maximum" />}{formatMetric(result.abs_max)}</dd>
+              <dd>{warnings.maxAbsorption && <AlertIcon size={13} aria-label="Above suggested maximum" />}{formatMetric(result.abs_max)}</dd>
             </div>
           </dl>
           {result.compound_latex && <div className="absorption-composition"><BlockMath>{result.compound_latex.replace(/\$\$/g, '')}</BlockMath></div>}
         </div>
         {(warnings.edgeJump || warnings.maxAbsorption) && (
-          <p className="absorption-warning-note"><AlertTriangle size={13} aria-hidden="true" />
+          <p className="absorption-warning-note"><AlertIcon size={13} aria-hidden="true" />
             {[warnings.edgeJump && 'Edge jump outside 0.3–3.5.', warnings.maxAbsorption && 'Max absorption exceeds 4.'].filter(Boolean).join(' ')}
           </p>
         )}
