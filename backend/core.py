@@ -21,6 +21,9 @@ def formula_to_latex(formula: str) -> str:
     
     return latex_formula
 
+# Half-width in eV of the window the edge jump is read over.
+JUMP_HALF_WIDTH = 5.0
+
 def interpolate(img, zoom=3, order=1):
     return nd.zoom(img, zoom=zoom, order=order)
 
@@ -47,13 +50,39 @@ class MaterialAbs:
 
         # Get the edge energy in keV
         self.edge_value = xrl.EdgeEnergy(Z, edge_map[self.edge]) * 1000  # Convert to eV
+        # The element's other edges, so the jump window never takes in one
+        # of them: Fe L3 and L2 are 13 eV apart, Ca's under 4.
+        self.other_edges = []
+        for shell in edge_map.values():
+            try:
+                energy = xrl.EdgeEnergy(Z, shell) * 1000
+            except ValueError:
+                continue
+            if energy > 0 and abs(energy - self.edge_value) > 1e-6:
+                self.other_edges.append(energy)
 
         # Set up the energy range for the calculations
         self.energy = np.arange(max(100, self.edge_value - 500), self.edge_value + 500) / 1000  # in keV
 
+    def jump_window(self):
+        """(E1, E2) in eV just below and above the edge, for the edge jump:
+        JUMP_HALF_WIDTH either side, but never past halfway to another edge of
+        the same element, whose own jump would otherwise be added in. A few eV
+        either side, not a single point, because xraylib's tabulated step can
+        sit up to about 4 eV off the nominal edge energy."""
+        lo = self.edge_value - JUMP_HALF_WIDTH
+        hi = self.edge_value + JUMP_HALF_WIDTH
+        for other in self.other_edges:
+            middle = (self.edge_value + other) / 2
+            if other < self.edge_value:
+                lo = max(lo, middle)
+            else:
+                hi = min(hi, middle)
+        return lo, hi
+
     def edge_jump_calc(self, E1=None, E2=None):
         mask = np.s_[:] if E1 is None else ~np.ma.masked_outside(self.energy * 1000, E1, E2).mask
-        self.jump_mask = mask
+        self.window_mask = mask
         # Handle cases where mask might be empty or all false if range is invalid
         if np.any(mask):
             self.abs_max = self.abs_total[mask].max()
@@ -62,8 +91,20 @@ class MaterialAbs:
              # Fallback if range is bad
             self.abs_max = self.abs_total.max()
             self.abs_min = self.abs_total.min()
-            
-        self.edge_jump = self.abs_max - self.abs_min
+
+        # The jump is taken over the narrow window only; max - min over the
+        # whole +-50 eV summed neighbouring L edges (Fe L3 and L2 both 1.25
+        # instead of about 0.5 and 0.4).
+        J1, J2 = self.jump_window()
+        jump_mask = ~np.ma.masked_outside(self.energy * 1000, J1, J2).mask
+        if np.count_nonzero(jump_mask) < 2:
+            jump_mask = mask
+        self.jump_mask = jump_mask
+        if np.any(jump_mask):
+            jumps = self.abs_total[jump_mask]
+            self.edge_jump = jumps.max() - jumps.min()
+        else:
+            self.edge_jump = self.abs_max - self.abs_min
         self.printlst.update({
             "01_abs_max": f"Abs Max. is {self.abs_max:.3f}",
             "02_abs_min": f"Abs Min. is {self.abs_min:.3f}",
@@ -135,7 +176,8 @@ class MaterialAbs:
         the window, and the matrix cap is a closed-form minimum over energies.
         Returns None when nothing in the stack contains the element."""
         Z = xrl.SymbolToAtomicNumber(self.element)
-        mask = self.jump_mask
+        mask = self.jump_mask       # where the edge jump is read
+        window = self.window_mask   # where absorption must stay under abs_limit
         roles = []
         for info in self.compounds_info:
             try:
@@ -171,10 +213,10 @@ class MaterialAbs:
 
         # Largest matrix scale m with max(k*A + m*M) <= abs_limit over the window.
         m = None
-        if np.any(M[mask] > 0):
-            headroom = abs_limit - k * A[mask]
+        if np.any(M[window] > 0):
+            headroom = abs_limit - k * A[window]
             with np.errstate(divide="ignore", invalid="ignore"):
-                ratios = np.where(M[mask] > 0, headroom / M[mask], np.inf)
+                ratios = np.where(M[window] > 0, headroom / M[window], np.inf)
             m = max(float(ratios.min()), 0.0)
 
         compounds = []
@@ -195,7 +237,7 @@ class MaterialAbs:
             "absorber_scale": k,
             "matrix_scale": m,
             "edge_jump": float(jump(k)),
-            "abs_max": float(total[mask].max()),
+            "abs_max": float(total[window].max()),
             "compounds": compounds,
         }
 
@@ -308,20 +350,23 @@ def shared_suggest(edges, jump_target=1.0, abs_limit=4.0):
 
     parts = []
     for mat, curves in edges:
-        mask = mat.jump_mask
-        zero = np.zeros_like(mat.energy[mask])
-        A = sum((curve[mask] for curve, r in zip(curves, roles) if r == "absorber"), zero)
-        M = sum((curve[mask] for curve, r in zip(curves, roles) if r == "matrix"), zero)
-        parts.append((mat, A, M))
+        # The jump is read over the narrow window at the edge, the maximum
+        # absorption over the whole window around it.
+        split = []
+        for mask in (mat.jump_mask, mat.window_mask):
+            zero = np.zeros_like(mat.energy[mask])
+            A = sum((curve[mask] for curve, r in zip(curves, roles) if r == "absorber"), zero)
+            M = sum((curve[mask] for curve, r in zip(curves, roles) if r == "matrix"), zero)
+            split.append((A, M))
+        parts.append((mat, split[0], split[1]))
 
     # Absorption is linear in each compound's area density, so every edge is
     # s*A + M; a log grid over four decades is fine enough for a sample recipe.
     scales = np.geomspace(1e-2, 1e2, 4001)
     best = None
     for s in scales:
-        totals = [s * A + M for _, A, M in parts]
-        jumps = [float(t.max() - t.min()) for t in totals]
-        maxes = [float(t.max()) for t in totals]
+        jumps = [float((s * A + M).max() - (s * A + M).min()) for _, (A, M), _ in parts]
+        maxes = [float((s * A + M).max()) for _, _, (A, M) in parts]
         if max(maxes) > abs_limit:
             break  # every edge only absorbs more as s grows
         if min(jumps) <= 0:
