@@ -5,21 +5,90 @@ from plotly.subplots import make_subplots
 import xraylib as xrl
 import scipy.ndimage as nd
 
+# Hydrate (adduct) separators: CuSO4·5H2O, CuSO4*5H2O. A plain "." is also
+# the decimal point of Li0.5CoO2, so it separates an adduct only where it
+# cannot be one: after a letter or ")" (X.2NaCl), before a letter or "("
+# (AlCl3.NH3), or before water at the end (CuSO4.5H2O; see split_formula).
+HYDRATE_SEPARATORS = "·•⋅*"
+_ADDUCT_DOT = re.compile(r"(?<=[A-Za-z)\]])\.|\.(?=[A-Za-z(\[])")
+_WATER_DOT = re.compile(r"\.(\d+(?:\.\d+)?)?([HD]2O|\([HD]2O\))$")
+_MULTIPLIER = re.compile(r"(\d+(?:\.\d+)?)?(.*)$", re.S)
+
+
+def split_formula(formula: str):
+    """[(multiplier, group), ...] for a formula: the main part first (with an
+    empty multiplier), then each hydrate part. CuSO4.5H2O, CuSO4·5H2O and
+    CuSO4*5H2O all give [("", "CuSO4"), ("5", "H2O")], and a count applies to
+    the whole group after it: AlCl3.NH3 gives [("", "AlCl3"), ("", "NH3")] and
+    X.2NaCl [("", "X"), ("2", "NaCl")]. Li0.5CoO2 stays one part. Raises
+    ValueError for a form it cannot read, rather than letting xraylib take
+    CuSO4.5H2O as CuSO4.5 + H2O."""
+    text = formula.strip()
+    for sep in HYDRATE_SEPARATORS[1:]:
+        text = text.replace(sep, HYDRATE_SEPARATORS[0])
+    text = _ADDUCT_DOT.sub(HYDRATE_SEPARATORS[0], text)
+    pieces = text.split(HYDRATE_SEPARATORS[0])
+    parts = []
+    for i, piece in enumerate(pieces):
+        multiplier, group = ("", piece) if i == 0 else _MULTIPLIER.match(piece).groups()
+        # A digit "." digit before water is a hydrate dot, not a decimal point,
+        # optionally with a count: CuSO4.5H2O, CaSO4.0.5H2O, AlCl3.NH3.5H2O.
+        water = _WATER_DOT.search(group)
+        if water and water.start() > 0:
+            parts += [(multiplier or "", group[:water.start()]),
+                      (water.group(1) or "", water.group(2))]
+        else:
+            parts.append((multiplier or "", group))
+    for multiplier, group in parts:
+        if not group or (multiplier and float(multiplier) <= 0):
+            raise ValueError(f"Cannot read the formula {formula!r}: write a hydrate as CuSO4·5H2O, "
+                             "CuSO4*5H2O or CuSO4(H2O)5.")
+        # Any "." left must be a decimal point, as in Li0.5CoO2.
+        if not group.isascii() or re.search(r"(?<!\d)\.|\.(?!\d)", group):
+            raise ValueError(f"Cannot read the formula {formula!r}: use element symbols, numbers and "
+                             "parentheses, and write a hydrate as CuSO4·5H2O, CuSO4*5H2O or CuSO4(H2O)5.")
+    return parts
+
+
+def to_xraylib(formula: str) -> str:
+    """The formula in the form xraylib parses: hydrate parts in parentheses."""
+    parts = split_formula(formula)
+    return parts[0][1] + "".join(f"({group}){multiplier}" for multiplier, group in parts[1:])
+
+
+def _group_latex(group: str) -> str:
+    out = []
+    subscript = False   # a number after an element or ")" is a subscript
+    for element, number, other in re.findall(r"([A-Z][a-z]*)|(\d+(?:\.\d+)?)|(.)", group):
+        if element:
+            out.append(f"\\text{{{element}}}")
+            subscript = True
+        elif number:
+            out.append(f"_{{{number}}}" if subscript else number)
+            subscript = False
+        else:
+            out.append(other)
+            subscript = other in ")]"
+    return "".join(out)
+
+
 def formula_to_latex(formula: str) -> str:
     """
-    Converts a chemical formula string (e.g., "CH2CF2") into a LaTeX-compatible string.
+    Converts a chemical formula string (e.g., "CH2CF2", "Ca(OH)2",
+    "CuSO4·5H2O") into a LaTeX-compatible string, keeping its parentheses.
     """
-    pattern = r'([A-Z][a-z]*)(\d*\.?\d*)'
-    matches = re.findall(pattern, formula)
-    
-    latex_formula = ""
-    for element, count in matches:
-        if not count:  # If no number, assume it's '1'
-            latex_formula += f"\\text{{{element}}}"
-        else:
-            latex_formula += f"\\text{{{element}}}_{{{count}}}"
-    
-    return latex_formula
+    try:
+        parts = split_formula(formula)
+    except ValueError:
+        parts = [("", formula)]
+    head = _group_latex(parts[0][1])
+    return head + "".join(f"\\cdot {multiplier}{_group_latex(group)}" for multiplier, group in parts[1:])
+
+def interpolate(img, zoom=3, order=1):
+    return nd.zoom(img, zoom=zoom, order=order)
+
+# Half-width in eV of the window the edge jump is read over.
+JUMP_HALF_WIDTH = 5.0
 
 def interpolate(img, zoom=3, order=1):
     return nd.zoom(img, zoom=zoom, order=order)
@@ -47,13 +116,39 @@ class MaterialAbs:
 
         # Get the edge energy in keV
         self.edge_value = xrl.EdgeEnergy(Z, edge_map[self.edge]) * 1000  # Convert to eV
+        # The element's other edges, so the jump window never takes in one
+        # of them: Fe L3 and L2 are 13 eV apart, Ca's under 4.
+        self.other_edges = []
+        for shell in edge_map.values():
+            try:
+                energy = xrl.EdgeEnergy(Z, shell) * 1000
+            except ValueError:
+                continue
+            if energy > 0 and abs(energy - self.edge_value) > 1e-6:
+                self.other_edges.append(energy)
 
         # Set up the energy range for the calculations
         self.energy = np.arange(max(100, self.edge_value - 500), self.edge_value + 500) / 1000  # in keV
 
+    def jump_window(self):
+        """(E1, E2) in eV just below and above the edge, for the edge jump:
+        JUMP_HALF_WIDTH either side, but never past halfway to another edge of
+        the same element, whose own jump would otherwise be added in. A few eV
+        either side, not a single point, because xraylib's tabulated step can
+        sit up to about 4 eV off the nominal edge energy."""
+        lo = self.edge_value - JUMP_HALF_WIDTH
+        hi = self.edge_value + JUMP_HALF_WIDTH
+        for other in self.other_edges:
+            middle = (self.edge_value + other) / 2
+            if other < self.edge_value:
+                lo = max(lo, middle)
+            else:
+                hi = min(hi, middle)
+        return lo, hi
+
     def edge_jump_calc(self, E1=None, E2=None):
         mask = np.s_[:] if E1 is None else ~np.ma.masked_outside(self.energy * 1000, E1, E2).mask
-        self.jump_mask = mask
+        self.window_mask = mask
         # Handle cases where mask might be empty or all false if range is invalid
         if np.any(mask):
             self.abs_max = self.abs_total[mask].max()
@@ -62,8 +157,20 @@ class MaterialAbs:
              # Fallback if range is bad
             self.abs_max = self.abs_total.max()
             self.abs_min = self.abs_total.min()
-            
-        self.edge_jump = self.abs_max - self.abs_min
+
+        # The jump is taken over the narrow window only; max - min over the
+        # whole +-50 eV summed neighbouring L edges (Fe L3 and L2 both 1.25
+        # instead of about 0.5 and 0.4).
+        J1, J2 = self.jump_window()
+        jump_mask = ~np.ma.masked_outside(self.energy * 1000, J1, J2).mask
+        if np.count_nonzero(jump_mask) < 2:
+            jump_mask = mask
+        self.jump_mask = jump_mask
+        if np.any(jump_mask):
+            jumps = self.abs_total[jump_mask]
+            self.edge_jump = jumps.max() - jumps.min()
+        else:
+            self.edge_jump = self.abs_max - self.abs_min
         self.printlst.update({
             "01_abs_max": f"Abs Max. is {self.abs_max:.3f}",
             "02_abs_min": f"Abs Min. is {self.abs_min:.3f}",
@@ -97,7 +204,8 @@ class MaterialAbs:
                 # This is a list comprehension, so it's fine.
                 # Keep the curve per unit area density too: absorption is linear
                 # in area density, so suggest() can rescale without re-querying xraylib.
-                compound_info["abs_unit"] = np.array([xrl.CS_Total_CP(compound, float(E)) for E in self.energy])
+                parsed = to_xraylib(compound)
+                compound_info["abs_unit"] = np.array([xrl.CS_Total_CP(parsed, float(E)) for E in self.energy])
                 compound_info["abs"] = compound_info["abs_unit"] * float(area_density)
                 self.abs_total += compound_info["abs"]
             except Exception as e:
@@ -135,11 +243,12 @@ class MaterialAbs:
         the window, and the matrix cap is a closed-form minimum over energies.
         Returns None when nothing in the stack contains the element."""
         Z = xrl.SymbolToAtomicNumber(self.element)
-        mask = self.jump_mask
+        mask = self.jump_mask       # where the edge jump is read
+        window = self.window_mask   # where absorption must stay under abs_limit
         roles = []
         for info in self.compounds_info:
             try:
-                elements = xrl.CompoundParser(info["compound"])["Elements"]
+                elements = xrl.CompoundParser(to_xraylib(info["compound"]))["Elements"]
             except Exception:
                 elements = ()
             roles.append("absorber" if Z in elements else "matrix")
@@ -171,10 +280,10 @@ class MaterialAbs:
 
         # Largest matrix scale m with max(k*A + m*M) <= abs_limit over the window.
         m = None
-        if np.any(M[mask] > 0):
-            headroom = abs_limit - k * A[mask]
+        if np.any(M[window] > 0):
+            headroom = abs_limit - k * A[window]
             with np.errstate(divide="ignore", invalid="ignore"):
-                ratios = np.where(M[mask] > 0, headroom / M[mask], np.inf)
+                ratios = np.where(M[window] > 0, headroom / M[window], np.inf)
             m = max(float(ratios.min()), 0.0)
 
         compounds = []
@@ -195,7 +304,7 @@ class MaterialAbs:
             "absorber_scale": k,
             "matrix_scale": m,
             "edge_jump": float(jump(k)),
-            "abs_max": float(total[mask].max()),
+            "abs_max": float(total[window].max()),
             "compounds": compounds,
         }
 
@@ -299,7 +408,7 @@ def shared_suggest(edges, jump_target=1.0, abs_limit=4.0):
     roles = []
     for info in infos:
         try:
-            elements = set(xrl.CompoundParser(info["compound"])["Elements"])
+            elements = set(xrl.CompoundParser(to_xraylib(info["compound"]))["Elements"])
         except Exception:
             elements = set()
         roles.append("absorber" if elements & zs else "matrix")
@@ -308,20 +417,23 @@ def shared_suggest(edges, jump_target=1.0, abs_limit=4.0):
 
     parts = []
     for mat, curves in edges:
-        mask = mat.jump_mask
-        zero = np.zeros_like(mat.energy[mask])
-        A = sum((curve[mask] for curve, r in zip(curves, roles) if r == "absorber"), zero)
-        M = sum((curve[mask] for curve, r in zip(curves, roles) if r == "matrix"), zero)
-        parts.append((mat, A, M))
+        # The jump is read over the narrow window at the edge, the maximum
+        # absorption over the whole window around it.
+        split = []
+        for mask in (mat.jump_mask, mat.window_mask):
+            zero = np.zeros_like(mat.energy[mask])
+            A = sum((curve[mask] for curve, r in zip(curves, roles) if r == "absorber"), zero)
+            M = sum((curve[mask] for curve, r in zip(curves, roles) if r == "matrix"), zero)
+            split.append((A, M))
+        parts.append((mat, split[0], split[1]))
 
     # Absorption is linear in each compound's area density, so every edge is
     # s*A + M; a log grid over four decades is fine enough for a sample recipe.
     scales = np.geomspace(1e-2, 1e2, 4001)
     best = None
     for s in scales:
-        totals = [s * A + M for _, A, M in parts]
-        jumps = [float(t.max() - t.min()) for t in totals]
-        maxes = [float(t.max()) for t in totals]
+        jumps = [float((s * A + M).max() - (s * A + M).min()) for _, (A, M), _ in parts]
+        maxes = [float((s * A + M).max()) for _, _, (A, M) in parts]
         if max(maxes) > abs_limit:
             break  # every edge only absorbs more as s grows
         if min(jumps) <= 0:

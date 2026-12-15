@@ -1,5 +1,5 @@
 from flask import Flask, request, jsonify
-from core import MaterialAbs, shared_suggest
+from core import MaterialAbs, shared_suggest, to_xraylib
 import xraylib as xrl
 import json
 import logging
@@ -93,6 +93,38 @@ def finite_number(data, key, default, positive=False):
         raise BadInput(f"{key} must be a {'positive ' if positive else ''}finite number.")
     return value
 
+# Each edge costs about 30 ms and 50 KB of plot JSON over its fixed 1000-point
+# energy grid, and the host has two gunicorn workers with a 30 s timeout: one
+# unbounded request could hold a worker long enough to trip the liveness halt.
+MAX_EDGES = 20
+MAX_COMPOUNDS = 20
+MAX_FORMULA_LENGTH = 200
+
+def checked_compounds(compounds):
+    """The compounds list, each a formula xraylib can read with a positive,
+    finite area density; anything else is a 400 naming the entry."""
+    if len(compounds) > MAX_COMPOUNDS:
+        raise BadInput(f"At most {MAX_COMPOUNDS} compounds per calculation.")
+    checked = []
+    for i, entry in enumerate(compounds, start=1):
+        if not isinstance(entry, dict):
+            raise BadInput(f"Compound {i} must be an object.")
+        formula = entry.get('compound')
+        if not isinstance(formula, str) or not formula.strip():
+            raise BadInput(f"Compound {i} needs a formula.")
+        if len(formula) > MAX_FORMULA_LENGTH:
+            raise BadInput(f"Compound {i}: the formula is longer than {MAX_FORMULA_LENGTH} characters.")
+        try:
+            xrl.CompoundParser(to_xraylib(formula))
+        except ValueError as e:
+            raise BadInput(f"Compound {i}: {e}") from None
+        try:
+            density = finite_number(entry, 'area_density', None, positive=True)
+        except BadInput as e:
+            raise BadInput(f"Compound {i}: {e}") from None
+        checked.append({'compound': formula, 'area_density': density})
+    return checked
+
 SHELL_MAP = {
     "K": xrl.K_SHELL,
     "L1": xrl.L1_SHELL,
@@ -126,6 +158,9 @@ def calculate():
         if not isinstance(compounds, list) or not isinstance(edges, list) \
                 or not all(isinstance(e, dict) for e in edges):
             raise BadInput("compounds and edges must be lists, and each edge an object.")
+        if len(edges) > MAX_EDGES:
+            raise BadInput(f"At most {MAX_EDGES} edges per calculation.")
+        compounds = checked_compounds(compounds)
         # A target of 0 or less, or NaN, made a negative or NaN absorber mass,
         # and NaN is not valid JSON in the reply.
         jump_target = finite_number(data, 'jump_target', 1.0, positive=True)
@@ -208,6 +243,8 @@ def auto_edges():
         compound = data.get('compound', '')
         if not isinstance(compound, str):
             raise BadInput("compound must be text.")
+        if len(compound) > MAX_FORMULA_LENGTH:
+            raise BadInput(f"The formula is longer than {MAX_FORMULA_LENGTH} characters.")
         min_e = finite_number(data, 'min_energy', 4.0)
         max_e = finite_number(data, 'max_energy', 30.0)
         
