@@ -30,16 +30,22 @@ logging.basicConfig(level=logging.INFO)
 # cannot reset it; locally it stays next to this file.
 DATA_DIR = os.environ.get('XASPREP_DATA_DIR') or os.path.dirname(__file__)
 LIKES_FILE = os.path.join(DATA_DIR, 'likes.json')
+# The count committed with the code. A data directory with no likes.json yet,
+# such as a persistent disk just attached on Render, starts from it rather than
+# from 0, and the first like then writes the file there.
+BUNDLED_LIKES_FILE = os.path.join(os.path.dirname(__file__), 'likes.json')
 
 def get_likes_count():
     """Read the current likes count from file."""
-    try:
-        if os.path.exists(LIKES_FILE):
-            with open(LIKES_FILE, 'r') as f:
-                data = json.load(f)
-                return data.get('count', 0)
-    except Exception as e:
-        logging.error(f"Error reading likes: {e}")
+    for path in (LIKES_FILE, BUNDLED_LIKES_FILE):
+        try:
+            if os.path.exists(path):
+                with open(path, 'r') as f:
+                    data = json.load(f)
+                    return data.get('count', 0)
+        except Exception as e:
+            logging.error(f"Error reading likes: {e}")
+            return 0
     return 0
 
 @contextmanager
