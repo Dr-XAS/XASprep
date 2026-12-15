@@ -36,6 +36,7 @@ This guide explains how to deploy your EasyXASCalc web application to the intern
 
 * **Free Tier**: The free tier on Render spins down after 15 minutes of inactivity. The next time someone opens the link, it might take 30-60 seconds to "wake up". This is normal for free hosting.
 * **Static Files**: The application is configured (`app.py`) to serve the compiled frontend (`frontend/dist`) as static files, so you don't need a separate frontend server.
+* **Likes counter**: Render's file system is reset on every deploy and restart, so without a disk the like count goes back to the number committed in `backend/likes.json` each time. To keep it, add a persistent disk to the service (Disks, mount path `/var/data`, 1 GB is plenty) and set the environment variable `XASPREP_DATA_DIR=/var/data`. The count on the new disk starts from the committed number. A service with a disk restarts with a short pause on each deploy instead of switching over with no downtime.
 * **Google Analytics**: The React build reads `VITE_GA_MEASUREMENT_ID` at build time. If you add or change this value in Render, redeploy the service so the frontend bundle contains the new measurement ID.
 
 ## Troubleshooting
