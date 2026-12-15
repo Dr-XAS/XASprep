@@ -6,8 +6,11 @@ import xraylib as xrl
 import scipy.ndimage as nd
 
 # Hydrate (adduct) separators: CuSO4·5H2O, CuSO4*5H2O. A plain "." is also
-# the decimal point of Li0.5CoO2, so it only separates water (see split_formula).
+# the decimal point of Li0.5CoO2, so it separates an adduct only where it
+# cannot be one: after a letter or ")" (X.2NaCl), before a letter or "("
+# (AlCl3.NH3), or before water at the end (CuSO4.5H2O; see split_formula).
 HYDRATE_SEPARATORS = "·•⋅*"
+_ADDUCT_DOT = re.compile(r"(?<=[A-Za-z)\]])\.|\.(?=[A-Za-z(\[])")
 _WATER_DOT = re.compile(r"\.(\d+(?:\.\d+)?)?([HD]2O|\([HD]2O\))$")
 _MULTIPLIER = re.compile(r"(\d+(?:\.\d+)?)?(.*)$", re.S)
 
@@ -15,22 +18,27 @@ _MULTIPLIER = re.compile(r"(\d+(?:\.\d+)?)?(.*)$", re.S)
 def split_formula(formula: str):
     """[(multiplier, group), ...] for a formula: the main part first (with an
     empty multiplier), then each hydrate part. CuSO4.5H2O, CuSO4·5H2O and
-    CuSO4*5H2O all give [("", "CuSO4"), ("5", "H2O")]; Li0.5CoO2 stays one
-    part. Raises ValueError for a form it cannot read, rather than letting
-    xraylib take CuSO4.5H2O as CuSO4.5 + H2O."""
+    CuSO4*5H2O all give [("", "CuSO4"), ("5", "H2O")], and a count applies to
+    the whole group after it: AlCl3.NH3 gives [("", "AlCl3"), ("", "NH3")] and
+    X.2NaCl [("", "X"), ("2", "NaCl")]. Li0.5CoO2 stays one part. Raises
+    ValueError for a form it cannot read, rather than letting xraylib take
+    CuSO4.5H2O as CuSO4.5 + H2O."""
     text = formula.strip()
     for sep in HYDRATE_SEPARATORS[1:]:
         text = text.replace(sep, HYDRATE_SEPARATORS[0])
+    text = _ADDUCT_DOT.sub(HYDRATE_SEPARATORS[0], text)
     pieces = text.split(HYDRATE_SEPARATORS[0])
     parts = []
     for i, piece in enumerate(pieces):
         multiplier, group = ("", piece) if i == 0 else _MULTIPLIER.match(piece).groups()
-        parts.append((multiplier or "", group))
-    # A "." before water, optionally with a count: CuSO4.5H2O, CaSO4.0.5H2O.
-    head = parts[0][1]
-    water = _WATER_DOT.search(head)
-    if water and water.start() > 0:
-        parts[0:1] = [("", head[:water.start()]), (water.group(1) or "", water.group(2))]
+        # A digit "." digit before water is a hydrate dot, not a decimal point,
+        # optionally with a count: CuSO4.5H2O, CaSO4.0.5H2O, AlCl3.NH3.5H2O.
+        water = _WATER_DOT.search(group)
+        if water and water.start() > 0:
+            parts += [(multiplier or "", group[:water.start()]),
+                      (water.group(1) or "", water.group(2))]
+        else:
+            parts.append((multiplier or "", group))
     for multiplier, group in parts:
         if not group or (multiplier and float(multiplier) <= 0):
             raise ValueError(f"Cannot read the formula {formula!r}: write a hydrate as CuSO4·5H2O, "
