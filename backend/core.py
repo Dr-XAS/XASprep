@@ -5,21 +5,79 @@ from plotly.subplots import make_subplots
 import xraylib as xrl
 import scipy.ndimage as nd
 
+# Hydrate (adduct) separators: CuSO4·5H2O, CuSO4*5H2O. A plain "." is also
+# the decimal point of Li0.5CoO2, so it only separates water (see split_formula).
+HYDRATE_SEPARATORS = "·•⋅*"
+_WATER_DOT = re.compile(r"\.(\d+(?:\.\d+)?)?([HD]2O|\([HD]2O\))$")
+_MULTIPLIER = re.compile(r"(\d+(?:\.\d+)?)?(.*)$", re.S)
+
+
+def split_formula(formula: str):
+    """[(multiplier, group), ...] for a formula: the main part first (with an
+    empty multiplier), then each hydrate part. CuSO4.5H2O, CuSO4·5H2O and
+    CuSO4*5H2O all give [("", "CuSO4"), ("5", "H2O")]; Li0.5CoO2 stays one
+    part. Raises ValueError for a form it cannot read, rather than letting
+    xraylib take CuSO4.5H2O as CuSO4.5 + H2O."""
+    text = formula.strip()
+    for sep in HYDRATE_SEPARATORS[1:]:
+        text = text.replace(sep, HYDRATE_SEPARATORS[0])
+    pieces = text.split(HYDRATE_SEPARATORS[0])
+    parts = []
+    for i, piece in enumerate(pieces):
+        multiplier, group = ("", piece) if i == 0 else _MULTIPLIER.match(piece).groups()
+        parts.append((multiplier or "", group))
+    # A "." before water, optionally with a count: CuSO4.5H2O, CaSO4.0.5H2O.
+    head = parts[0][1]
+    water = _WATER_DOT.search(head)
+    if water and water.start() > 0:
+        parts[0:1] = [("", head[:water.start()]), (water.group(1) or "", water.group(2))]
+    for multiplier, group in parts:
+        if not group or (multiplier and float(multiplier) <= 0):
+            raise ValueError(f"Cannot read the formula {formula!r}: write a hydrate as CuSO4·5H2O, "
+                             "CuSO4*5H2O or CuSO4(H2O)5.")
+        # Any "." left must be a decimal point, as in Li0.5CoO2.
+        if not group.isascii() or re.search(r"(?<!\d)\.|\.(?!\d)", group):
+            raise ValueError(f"Cannot read the formula {formula!r}: use element symbols, numbers and "
+                             "parentheses, and write a hydrate as CuSO4·5H2O, CuSO4*5H2O or CuSO4(H2O)5.")
+    return parts
+
+
+def to_xraylib(formula: str) -> str:
+    """The formula in the form xraylib parses: hydrate parts in parentheses."""
+    parts = split_formula(formula)
+    return parts[0][1] + "".join(f"({group}){multiplier}" for multiplier, group in parts[1:])
+
+
+def _group_latex(group: str) -> str:
+    out = []
+    subscript = False   # a number after an element or ")" is a subscript
+    for element, number, other in re.findall(r"([A-Z][a-z]*)|(\d+(?:\.\d+)?)|(.)", group):
+        if element:
+            out.append(f"\\text{{{element}}}")
+            subscript = True
+        elif number:
+            out.append(f"_{{{number}}}" if subscript else number)
+            subscript = False
+        else:
+            out.append(other)
+            subscript = other in ")]"
+    return "".join(out)
+
+
 def formula_to_latex(formula: str) -> str:
     """
-    Converts a chemical formula string (e.g., "CH2CF2") into a LaTeX-compatible string.
+    Converts a chemical formula string (e.g., "CH2CF2", "Ca(OH)2",
+    "CuSO4·5H2O") into a LaTeX-compatible string, keeping its parentheses.
     """
-    pattern = r'([A-Z][a-z]*)(\d*\.?\d*)'
-    matches = re.findall(pattern, formula)
-    
-    latex_formula = ""
-    for element, count in matches:
-        if not count:  # If no number, assume it's '1'
-            latex_formula += f"\\text{{{element}}}"
-        else:
-            latex_formula += f"\\text{{{element}}}_{{{count}}}"
-    
-    return latex_formula
+    try:
+        parts = split_formula(formula)
+    except ValueError:
+        parts = [("", formula)]
+    head = _group_latex(parts[0][1])
+    return head + "".join(f"\\cdot {multiplier}{_group_latex(group)}" for multiplier, group in parts[1:])
+
+def interpolate(img, zoom=3, order=1):
+    return nd.zoom(img, zoom=zoom, order=order)
 
 # Half-width in eV of the window the edge jump is read over.
 JUMP_HALF_WIDTH = 5.0
@@ -138,7 +196,8 @@ class MaterialAbs:
                 # This is a list comprehension, so it's fine.
                 # Keep the curve per unit area density too: absorption is linear
                 # in area density, so suggest() can rescale without re-querying xraylib.
-                compound_info["abs_unit"] = np.array([xrl.CS_Total_CP(compound, float(E)) for E in self.energy])
+                parsed = to_xraylib(compound)
+                compound_info["abs_unit"] = np.array([xrl.CS_Total_CP(parsed, float(E)) for E in self.energy])
                 compound_info["abs"] = compound_info["abs_unit"] * float(area_density)
                 self.abs_total += compound_info["abs"]
             except Exception as e:
@@ -181,7 +240,7 @@ class MaterialAbs:
         roles = []
         for info in self.compounds_info:
             try:
-                elements = xrl.CompoundParser(info["compound"])["Elements"]
+                elements = xrl.CompoundParser(to_xraylib(info["compound"]))["Elements"]
             except Exception:
                 elements = ()
             roles.append("absorber" if Z in elements else "matrix")
@@ -341,7 +400,7 @@ def shared_suggest(edges, jump_target=1.0, abs_limit=4.0):
     roles = []
     for info in infos:
         try:
-            elements = set(xrl.CompoundParser(info["compound"])["Elements"])
+            elements = set(xrl.CompoundParser(to_xraylib(info["compound"]))["Elements"])
         except Exception:
             elements = set()
         roles.append("absorber" if elements & zs else "matrix")
