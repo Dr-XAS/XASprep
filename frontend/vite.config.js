@@ -5,11 +5,11 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// The build the page names in its version badge, v0.YYYY.MM.DD.<count>.<sha>,
-// as in the other Dr.XAS apps. A drxas release is a `git archive` with no .git,
+// The build the page names in its version badge, v0.YYYYMMDD.HHMM.<sha>: the
+// commit's minute on the Chicago clock, as in the other Dr.XAS apps. A drxas release is a `git archive` with no .git,
 // so ops/deploy.sh leaves build.json at the release root before this build
-// runs; a checkout (local, Render) asks git. Only the date, commit count and
-// commit reach the bundle.
+// runs; a checkout (local, Render) asks git. Only the date and commit reach
+// the bundle.
 function git(args) {
   try {
     return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
@@ -26,14 +26,24 @@ function releaseBuild() {
   }
 }
 
+// YYYYMMDD.HHMM in Chicago, 24-hour; empty for a date that does not parse.
+function chicagoMinute(date) {
+  const when = new Date(date)
+  if (Number.isNaN(when.getTime())) return ''
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(when).map(part => [part.type, part.value]))
+  return `${parts.year}${parts.month}${parts.day}.${parts.hour}${parts.minute}`
+}
+
 function buildInfo() {
   const release = releaseBuild()
   const first = (...values) => values.find(value => typeof value === 'string' && value.trim())?.trim() ?? ''
   const fullSha = first(process.env.APP_BUILD_SHA, release.sha, process.env.RENDER_GIT_COMMIT, git(['rev-parse', 'HEAD']))
   const date = first(process.env.APP_BUILD_DATE, release.date, git(['log', '-1', '--format=%cI']), new Date().toISOString())
-  const count = first(process.env.APP_BUILD_COUNT, release.count, git(['rev-list', '--count', 'HEAD']))
   const sha = /^[0-9a-f]{5,40}$/i.test(fullSha) ? fullSha.toLowerCase() : ''
-  const suffix = [date.slice(0, 10).replace(/-/g, '.'), /^\d+$/.test(count) ? count : '', sha.slice(0, 5)].filter(Boolean).join('.')
+  const suffix = [chicagoMinute(date), sha.slice(0, 5)].filter(Boolean).join('.')
   return { label: suffix ? `v0.${suffix}` : '', date, sha }
 }
 
