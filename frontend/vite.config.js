@@ -37,6 +37,18 @@ function chicagoMinute(date) {
   return `${parts.year}${parts.month}${parts.day}.${parts.hour}${parts.minute}`
 }
 
+// The full build time for the tooltip, on the same Chicago clock as the label,
+// e.g. 2026-12-17 22:44:23 CST; a date that does not parse is shown as given.
+function chicagoTime(value) {
+  const when = new Date(value)
+  if (Number.isNaN(when.getTime())) return value
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZoneName: 'short',
+  }).formatToParts(when).map((part) => [part.type, part.value]))
+  return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second} ${parts.timeZoneName}`
+}
+
 function buildInfo() {
   const release = releaseBuild()
   const first = (...values) => values.find(value => typeof value === 'string' && value.trim())?.trim() ?? ''
@@ -44,7 +56,7 @@ function buildInfo() {
   const date = first(process.env.APP_BUILD_DATE, release.date, git(['log', '-1', '--format=%cI']), new Date().toISOString())
   const sha = /^[0-9a-f]{5,40}$/i.test(fullSha) ? fullSha.toLowerCase() : ''
   const suffix = [chicagoMinute(date), sha.slice(0, 5)].filter(Boolean).join('.')
-  return { label: suffix ? `v0.${suffix}` : '', date, sha }
+  return { label: suffix ? `v0.${suffix}` : '', date: chicagoTime(date), sha }
 }
 
 const build = buildInfo()
